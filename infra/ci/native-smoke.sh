@@ -142,6 +142,12 @@ statement_preview
 [ "$(body "['alreadyImported']")" = "2" ] || fail "relevé réimporté : $(head -c 300 "$WORK/body")"
 call "$ALICE" GET "/households/$HOUSEHOLD/budget/$MONTH" 200
 [ "$(body "['totalCents']")" = "5801" ] || fail "total après import inattendu : $(head -c 400 "$WORK/body")"
+# Opérations à classer : liste par commerçant, reclassement d'un groupe, « laisser en Autre ».
+call "$ALICE" GET "/households/$HOUSEHOLD/expenses/unclassified" 200
+[ "$(body ".__class__.__name__")" = "list" ] || fail "opérations à classer : $(head -c 300 "$WORK/body")"
+call "$ALICE" POST "/households/$HOUSEHOLD/expenses/unclassified/cafe%20du%20coin" 200 "{\"categoryId\":\"$CATEGORY\"}"
+[ "$(body "['reclassified']")" = "0" ] || fail "reclassement : $(head -c 300 "$WORK/body")"
+call "$ALICE" POST "/households/$HOUSEHOLD/expenses/unclassified/paypal" 200 '{"keep":true}'
 
 echo "== Courses"
 eventually 10 call "$BOB" GET "/households/$HOUSEHOLD/shopping-lists" 200

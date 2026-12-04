@@ -1,10 +1,17 @@
 <script lang="ts">
   import { ms, rise } from '../../motion'
-  import { CalendarCheck, ChevronLeft, ChevronRight, FileUp } from '@lucide/svelte'
+  import { CalendarCheck, ChevronLeft, ChevronRight, FileUp, Tags } from '@lucide/svelte'
   import { scale } from 'svelte/transition'
   import { onMount } from 'svelte'
   import { forecast as loadForecast } from '../../api/billsApi'
-  import { deleteExpense, deleteIncome, listCategories, monthlyBudget, setCategoryPlan } from '../../api/budgetApi'
+  import {
+    deleteExpense,
+    deleteIncome,
+    listCategories,
+    listUnclassified,
+    monthlyBudget,
+    setCategoryPlan,
+  } from '../../api/budgetApi'
   import { getHousehold } from '../../api/householdApi'
   import { listProjects } from '../../api/projectApi'
   import type {
@@ -17,6 +24,7 @@
     Member,
     MonthlyBudget,
     Project,
+    UnclassifiedGroup,
     UserProfile,
   } from '../../api/types'
   import { displayName } from '../../text'
@@ -41,6 +49,7 @@
   import MonthHero from './MonthHero.svelte'
   import PlanDialog from './PlanDialog.svelte'
   import StatementImport from './StatementImport.svelte'
+  import UnclassifiedView from './UnclassifiedView.svelte'
 
   // Onglet Budget : la vue du mois, d'où l'on saisit, corrige ou supprime des dépenses.
   let { householdId, profile }: { householdId: string; profile: UserProfile } = $props()
@@ -185,12 +194,25 @@
   let importing = $state(false)
   let importNotice = $state<string | null>(null)
 
+  // Opérations importées restées en « Autre », par commerçant : lien « N opérations à classer ».
+  let unclassified = $state<UnclassifiedGroup[]>([])
+  let classifying = $state(false)
+  const toClassify = $derived(unclassified.reduce((sum, g) => sum + g.count, 0))
+  // Sans cette liste (erreur), le Budget reste utilisable : le lien n'apparaît simplement pas.
+  async function loadUnclassified() {
+    unclassified = await listUnclassified(householdId).catch(() => [])
+  }
+  onMount(() => {
+    loadUnclassified()
+  })
+
   // Après une saisie : le mois, et les catégories (une précision sous « Autre » a pu en créer une).
   async function reloadAfterSave() {
     const [loadedCategories, loadedIncomeCategories] = await Promise.all([
       listCategories(householdId),
       $incomeTracking ? listCategories(householdId, 'INCOME') : Promise.resolve(incomeCategories),
       loadMonth(),
+      loadUnclassified(),
     ])
     categories = loadedCategories
     incomeCategories = loadedIncomeCategories
@@ -293,6 +315,12 @@
     {#if progress.length > 0}
       <CategoryBreakdown {budget} {progress} {memberName} onmanage={() => (managingCategories = true)} onplan={openPlan} />
     {/if}
+    {#if toClassify > 0}
+      <button class="soft to-classify" transition:scale={{ duration: ms(150), start: 0.9 }} onclick={() => (classifying = true)}>
+        <Tags size={16} strokeWidth={2.4} />
+        {toClassify} opération{toClassify > 1 ? 's' : ''} à classer
+      </button>
+    {/if}
     <OperationList
       withIncomes={$incomeTracking === true}
       expenses={budget.expenses}
@@ -335,6 +363,16 @@
       run(reloadAfterSave)
     }}
     onclose={() => (importing = false)}
+  />
+{/if}
+
+{#if classifying}
+  <UnclassifiedView
+    {householdId}
+    groups={unclassified}
+    {categories}
+    ondone={() => run(reloadAfterSave)}
+    onclose={() => (classifying = false)}
   />
 {/if}
 
@@ -452,6 +490,16 @@
     align-items: center;
     gap: 8px;
     margin-bottom: 72px; /* reste visible au-dessus du bouton + flottant */
+  }
+  .to-classify {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-weight: 800;
   }
   .notice {
     margin: 0;

@@ -300,6 +300,16 @@ export interface StatementLine {
   match: StatementMatch | null
 }
 
+/** Commerçant dont des dépenses importées sont restées en « Autre ». */
+export interface UnclassifiedGroup {
+  key: string
+  /** Libellé de sa dernière dépense, ou null. */
+  label: string | null
+  count: number
+  totalCents: number
+  lastDay: string
+}
+
 export interface StatementPreview {
   lines: StatementLine[]
   alreadyImported: number

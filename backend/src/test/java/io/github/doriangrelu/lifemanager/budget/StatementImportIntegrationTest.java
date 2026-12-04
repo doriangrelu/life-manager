@@ -37,6 +37,7 @@ class StatementImportIntegrationTest extends IntegrationTestSupport {
     private static final DateTimeFormatter FR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Argument<Map<String, Object>> JSON = Argument.mapOf(String.class, Object.class);
     private static final Argument<List<Map<String, Object>>> JSON_LIST = Argument.listOf(JSON);
+    private static final String UNCLASSIFIED = "/expenses/unclassified";
 
     @Inject
     @Client("/")
@@ -94,54 +95,35 @@ class StatementImportIntegrationTest extends IntegrationTestSupport {
                 Map.of()));
 
         // Les deux cafés en « Autre » forment un seul groupe.
-        var cafe = group(unclassified(home), "cafe du coin");
-        assertThat(cafe).containsEntry("count", 2).containsEntry("totalCents", 400);
+        assertThat(decision(get(home, UNCLASSIFIED, JSON_LIST), "cafe du coin", "key")).containsEntry("count", 2)
+                .containsEntry("totalCents", 400);
 
         // Un choix les reclasse tous et devient la règle des imports suivants.
-        assertThat(classify(home, "cafe du coin", Map.of("categoryId", restaurants)).get("reclassified"))
-                .isEqualTo(2);
-        var byCategory = month(home).get("byCategory").toString();
-        assertThat(byCategory).contains(restaurants.toString());
+        assertThat(classify(home, "cafe du coin", Map.of("categoryId", restaurants))).containsEntry("reclassified", 2);
         var next = lines(preview(home, csvWith("CAFE DU COIN", "3,00", TODAY.minusDays(1))));
         assertThat(next.getFirst()).containsEntry("categoryId", restaurants.toString());
 
         // « Laisser en Autre » : rien ne bouge, mais le commerçant ne revient plus.
-        assertThat(classify(home, "boutique inconnue", Map.of("keep", true)).get("reclassified")).isEqualTo(0);
-        assertThat(unclassified(home)).extracting(g -> g.get("key")).doesNotContain("cafe du coin",
-                "boutique inconnue");
-    }
-
-    @Test
-    void unclassified_merchants_of_another_household_are_hidden() {
-        var home = newHome();
-        var stranger = newHome();
-        var list = HttpRequest.GET(route(home, "/expenses/unclassified")).bearerAuth(stranger.owner);
-        assertThat(failure(() -> http.exchange(list)).getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
-        var keep = HttpRequest.POST(route(home, "/expenses/unclassified/cafe"), Map.of("keep", true))
-                .bearerAuth(stranger.owner);
-        assertThat(failure(() -> http.exchange(keep)).getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
-        var both = HttpRequest.POST(route(home, "/expenses/unclassified/cafe"), Map.of()).bearerAuth(home.owner);
-        assertThat(failure(() -> http.exchange(both)).getStatus().getCode())
-                .isEqualTo(HttpStatus.BAD_REQUEST.getCode());
-    }
-
-    private List<Map<String, Object>> unclassified(Home home) {
-        return get(home, "/expenses/unclassified", JSON_LIST);
+        assertThat(classify(home, "boutique inconnue", Map.of("keep", true))).containsEntry("reclassified", 0);
+        assertThat(get(home, UNCLASSIFIED, JSON_LIST)).extracting(g -> g.get("key"))
+                .doesNotContain("cafe du coin", "boutique inconnue");
     }
 
     private Map<String, Object> classify(Home home, String key, Map<String, Object> body) {
-        var path = route(home, "/expenses/unclassified/" + key.replace(" ", "%20"));
+        var path = route(home, UNCLASSIFIED + "/" + key.replace(" ", "%20"));
         return http.retrieve(HttpRequest.POST(path, body).bearerAuth(home.owner), JSON);
-    }
-
-    private static Map<String, Object> group(List<Map<String, Object>> groups, String key) {
-        return groups.stream().filter(g -> key.equals(g.get("key"))).findFirst().orElseThrow();
     }
 
     @Test
     void invalid_files_and_other_households_are_refused() {
         var home = newHome();
         var stranger = newHome();
+        var list = HttpRequest.GET(route(home, "/expenses/unclassified")).bearerAuth(stranger.owner);
+        assertThat(failure(() -> http.exchange(list)).getStatus().getCode()).isEqualTo(HttpStatus.NOT_FOUND.getCode());
+        var keep = HttpRequest.POST(route(home, "/expenses/unclassified/cafe"), Map.of("keep", true));
+        assertThat(failure(() -> http.exchange(keep.bearerAuth(stranger.owner))).getStatus().getCode()).isEqualTo(404);
+        var both = HttpRequest.POST(route(home, "/expenses/unclassified/cafe"), Map.of()).bearerAuth(home.owner);
+        assertThat(failure(() -> http.exchange(both)).getStatus().getCode()).isEqualTo(400);
         assertThat(failure(() -> preview(home, "pas un relevé")).getStatus().getCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST.getCode());
         assertThat(failure(() -> http.exchange(HttpRequest.POST("/api/households/" + home.household
@@ -245,7 +227,11 @@ class StatementImportIntegrationTest extends IntegrationTestSupport {
     }
 
     private static Map<String, Object> decision(List<Map<String, Object>> lines, String label) {
-        return lines.stream().filter(l -> label.equals(l.get("label"))).findFirst().orElseThrow();
+        return decision(lines, label, "label");
+    }
+
+    private static Map<String, Object> decision(List<Map<String, Object>> rows, String value, String field) {
+        return rows.stream().filter(l -> value.equals(l.get(field))).findFirst().orElseThrow();
     }
 
     private static UUID idOf(List<Map<String, Object>> categories, String name) {

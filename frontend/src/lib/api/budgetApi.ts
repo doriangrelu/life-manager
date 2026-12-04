@@ -11,6 +11,7 @@ import type {
   MonthlyBudget,
   StatementImportLine,
   StatementPreview,
+  UnclassifiedGroup,
 } from './types'
 
 const base = (householdId: string) => `/households/${householdId}`
@@ -77,6 +78,21 @@ export function importStatement(
   lines: StatementImportLine[],
 ): Promise<{ created: number }> {
   return apiRequest('POST', `/households/${householdId}/statements/import`, { payerId, lines })
+}
+
+/** Dépenses importées restées en « Autre », par commerçant (le plus fréquent d'abord). */
+export function listUnclassified(householdId: string): Promise<UnclassifiedGroup[]> {
+  return apiRequest('GET', `${base(householdId)}/expenses/unclassified`)
+}
+
+/** Classe toutes les dépenses du commerçant (catégorie choisie) ou le laisse en « Autre » (categoryId null). */
+export function classifyMerchant(
+  householdId: string,
+  key: string,
+  categoryId: string | null,
+): Promise<{ reclassified: number }> {
+  const body = categoryId ? { categoryId } : { keep: true }
+  return apiRequest('POST', `${base(householdId)}/expenses/unclassified/${encodeURIComponent(key)}`, body)
 }
 
 export function deleteExpense(householdId: string, expenseId: string): Promise<void> {
