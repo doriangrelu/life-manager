@@ -30,6 +30,11 @@ public record CategoryGuess(UUID categoryId, Confidence confidence, int percent,
         return new CategoryGuess(categoryId, Confidence.LIKELY, 100, word, 0);
     }
 
+    /** Mot générique reconnu (« pharmacie », « garage »…) : proposition à vérifier. */
+    public static CategoryGuess hint(UUID categoryId, String word) {
+        return new CategoryGuess(categoryId, Confidence.CHECK, 50, word, 0);
+    }
+
     /** Vrai pour une proposition assez sûre pour être appliquée sans relecture (sûre ou probable). */
     public boolean isConfident() {
         return confidence == Confidence.SURE || confidence == Confidence.LIKELY;

@@ -35,14 +35,17 @@ public record HouseholdGuesser(Map<String, UUID> rules, CategoryModel model, Map
         return guess.confidence() == Confidence.LIKELY ? guess : fromFamilies(key, guess);
     }
 
-    // Première famille reconnue reliée à une catégorie du foyer ; sinon la proposition du modèle telle quelle.
+    // Première famille reconnue reliée à une catégorie du foyer. Une enseigne connue est « probable » ; un mot
+    // générique reste « à vérifier » et ne passe qu'après une hésitation du modèle.
     private CategoryGuess fromFamilies(String key, CategoryGuess modelGuess) {
-        for (var family : CategoryFamilies.matching(key)) {
-            var category = families.get(family.name());
-            if (category != null) {
-                return CategoryGuess.seed(category, family.matchedTerm(key).orElse(null));
-            }
+        var match = CategoryFamilies.matching(key).stream()
+                .filter(m -> families.containsKey(m.family().name()))
+                .findFirst();
+        if (match.isEmpty() || (match.get().weak() && modelGuess.confidence() != Confidence.NONE)) {
+            return modelGuess;
         }
-        return modelGuess;
+        var category = families.get(match.get().family().name());
+        return match.get().weak() ? CategoryGuess.hint(category, match.get().term())
+                : CategoryGuess.seed(category, match.get().term());
     }
 }

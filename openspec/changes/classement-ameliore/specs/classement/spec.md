@@ -14,6 +14,11 @@ Le système SHALL reconnaître, sans apprentissage préalable, les grandes ensei
 - **WHEN** des opérations GMF sont à classer et que le foyer n'a pas de catégorie Assurances
 - **THEN** rien n'est proposé d'office, et la création de la catégorie « Assurances » est suggérée
 
+#### Scenario: Mot générique
+
+- **WHEN** une opération « PHARMACIE DE LA GARE » arrive, sans règle ni apprentissage pour elle
+- **THEN** le système propose Santé avec le niveau « à vérifier », jamais « sûre »
+
 ### Requirement: Nouvelle catégorie depuis un commerçant à classer
 
 Le système SHALL permettre de créer une catégorie au moment de classer un commerçant : ses opérations y sont rangées et la règle est apprise.

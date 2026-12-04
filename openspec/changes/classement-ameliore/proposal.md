@@ -11,6 +11,16 @@ Le modèle local n'apprend que des dépenses déjà classées du foyer : un orga
    - Sans catégorie correspondante (ex. pas de catégorie « Assurances »), rien n'est imposé : la famille sert à **suggérer de créer** la catégorie.
 2. **Nouvelle catégorie en un geste** depuis un commerçant à classer : « + Nouvelle catégorie… » dans le choix, nom pré-rempli avec la famille reconnue (« Assurances » pour GMF). Le groupe y est rangé et la règle apprise. Même choix dans l'écran d'import.
 
+## Complément v0.19.2 (précision de Dorian : « essaye de faire un apprentissage assez large pour me faire gagner du temps »)
+
+- Dictionnaire large (`FamilyDictionary`) : plusieurs centaines d'enseignes et d'organismes français courants en 21 familles. Les familles : énergie et eau, assurances, santé et mutuelles, télécoms et abonnements, supermarchés et alimentaire, carburant, transports et péages, auto (garages, contrôle technique), impôts et administration, banque et frais, restaurants et livraison, bricolage et maison, vêtements, sport, enfants, animaux, voyages et hôtels, informatique, achats en ligne, beauté, cadeaux.
+- Chaque famille porte des noms voisins de catégorie (sans tenir compte des accents) : par exemple « Alimentation » ou « Supermarché » pour les supermarchés.
+- Les mots génériques (« pharmacie », « boulangerie », « garage », « dr », « coiffeur », « péage », « station »…) sont des indices faibles. Ils donnent au mieux « à vérifier », jamais « sûre », et ne passent qu'après les règles apprises et le modèle.
+- Mesure sur 96 libellés fictifs d'un relevé courant, pour un foyer neuf (catégories par défaut, rien d'appris) :
+  - avant (v0.19.0) : 18 % des opérations ont une catégorie proposée ;
+  - après : 61 % (50 « probables », 9 « à vérifier ») ;
+  - 93 % des libellés sont reconnus par une famille ; les autres familles servent à suggérer la catégorie à créer.
+
 ## Impact
 
 - Backend `budget` : `CategoryFamilies` (familles, catégories du foyer associées, termes), `CategoryGuesser`/`HouseholdGuesser` (règles de départ = familles), `POST /classification/merchants/{clé}` accepte `newCategoryName`, `family` dans chaque groupe à classer. Pas de migration.
