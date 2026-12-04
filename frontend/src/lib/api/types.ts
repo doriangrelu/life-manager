@@ -332,6 +332,8 @@ export interface ClassificationGroup {
   /** Catégorie actuelle de sa dernière dépense. */
   categoryId: string
   guess: CategoryGuess
+  /** Nom de catégorie à créer suggéré (famille reconnue, ex. « Assurances » pour GMF), ou null. */
+  family: string | null
 }
 
 export interface LearnedRule {

@@ -5,6 +5,7 @@ import io.github.doriangrelu.lifemanager.budget.application.port.in.result.Uncla
 import io.github.doriangrelu.lifemanager.budget.application.port.out.CategoryRepository;
 import io.github.doriangrelu.lifemanager.budget.domain.aggregate.Category;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryFamilies;
+import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryId;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryFamilies.Family;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryKind;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryName;
@@ -13,6 +14,7 @@ import jakarta.inject.Singleton;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Suggestions de catégories : une famille du dictionnaire intégré est suggérée dès que 2 commerçants ou
@@ -51,10 +53,14 @@ public class CategorySuggestions {
         if (groups.size() < MIN_MERCHANTS && count < MIN_OPERATIONS) {
             return null;
         }
-        var existing = categories.findByName(household, CategoryKind.EXPENSE, new CategoryName(family.name()))
+        // Catégorie existante : la première des noms de la famille (« Logement » pour l'énergie, à défaut d'« Énergie »).
+        var existing = family.categoryNames().stream()
+                .map(name -> categories.findByName(household, CategoryKind.EXPENSE, new CategoryName(name)))
+                .flatMap(Optional::stream)
                 .filter(category -> !category.archived())
                 .map(Category::id)
-                .map(id -> id.value())
+                .map(CategoryId::value)
+                .findFirst()
                 .orElse(null);
         var merchants = groups.stream().limit(SHOWN_MERCHANTS)
                 .map(group -> group.label() == null ? group.key() : group.label()).toList();

@@ -108,6 +108,15 @@ export function classifyMerchant(
   return apiRequest('POST', `${classification(householdId)}/merchants/${encodeURIComponent(key)}`, body)
 }
 
+/** Crée la catégorie (ou réutilise celle de ce nom) et y range toutes les dépenses à classer du commerçant. */
+export function classifyMerchantInto(
+  householdId: string,
+  key: string,
+  newCategoryName: string,
+): Promise<{ reclassified: number }> {
+  return apiRequest('POST', `${classification(householdId)}/merchants/${encodeURIComponent(key)}`, { newCategoryName })
+}
+
 /** Change la catégorie d'une règle apprise (imports suivants). */
 export function changeRule(householdId: string, key: string, categoryId: string): Promise<void> {
   return apiRequest('PUT', `${classification(householdId)}/rules/${encodeURIComponent(key)}`, { categoryId })

@@ -9,6 +9,7 @@ import io.github.doriangrelu.lifemanager.budget.application.service.BudgetAccess
 import io.github.doriangrelu.lifemanager.budget.application.service.CategoryGuesser;
 import io.github.doriangrelu.lifemanager.budget.application.service.CategorySuggestions;
 import io.github.doriangrelu.lifemanager.budget.application.service.UnclassifiedExpenses;
+import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryFamilies;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryGuess;
 import io.micronaut.transaction.annotation.Transactional;
 import jakarta.inject.Singleton;
@@ -45,7 +46,8 @@ class GetClassificationUseCase implements GetClassification {
         var proposer = guesser.forHousehold(household);
         // Un groupe « à vérifier » a déjà sa catégorie : on la propose telle quelle.
         var toClassify = groups.stream().map(group -> new GroupToClassify(group, group.toReview()
-                ? CategoryGuess.rule(group.categoryId()) : proposer.guess(group.key(), group.label()))).toList();
+                ? CategoryGuess.rule(group.categoryId()) : proposer.guess(group.key(), group.label()),
+                CategoryFamilies.of(group.key()).map(CategoryFamilies.Family::name).orElse(null))).toList();
         var rules = proposer.rules().entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .map(rule -> new LearnedRule(rule.getKey(), rule.getValue())).toList();
         return new ClassificationOverview(toClassify, rules, data.recentFeedback(household, RECENT_IMPORTS),

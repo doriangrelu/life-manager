@@ -7,6 +7,7 @@
     applySuggestion,
     changeRule,
     classifyMerchant,
+    classifyMerchantInto,
     deleteRule,
     getClassification,
     listCategories,
@@ -133,6 +134,7 @@
                 disabled={busyKey !== null}
                 guessIsOther={group.guess.categoryId !== null && group.guess.categoryId === otherId}
                 onclassify={(categoryId) => classify(group, categoryId)}
+                oncreate={(name) => act(group.key, () => classifyMerchantInto(householdId, group.key, name))}
               />
             </li>
           {/each}
@@ -233,7 +235,9 @@
                 onclick={() => act(suggestion.family, () => applySuggestion(householdId, suggestion.family))}
               >
                 <Check size={16} />
-                {suggestion.existingCategoryId ? `Ranger dans « ${suggestion.family} »` : `Créer « ${suggestion.family} »`}
+                {suggestion.existingCategoryId
+                  ? `Ranger dans « ${categoryName(suggestion.existingCategoryId)} »`
+                  : `Créer « ${suggestion.family} »`}
               </button>
             </div>
           {/each}

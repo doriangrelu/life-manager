@@ -70,8 +70,12 @@ class CategoryModelTest {
     void families_recognise_whole_words_only() {
         assertThat(CategoryFamilies.of("leroy merlin")).map(CategoryFamilies.Family::name).contains("Bricolage");
         assertThat(CategoryFamilies.of("boulanger")).map(CategoryFamilies.Family::name).contains("Informatique");
-        assertThat(CategoryFamilies.of("boulangerie paul")).isEmpty();
+        assertThat(CategoryFamilies.of("boulangerie paul")).map(CategoryFamilies.Family::name).contains("Courses");
         assertThat(CategoryFamilies.of("transport urbain")).isEmpty();
+        assertThat(CategoryFamilies.of("totalenergies electricite et gaz")).map(CategoryFamilies.Family::name)
+                .contains("Énergie");
+        assertThat(CategoryFamilies.of("totalenergies")).map(CategoryFamilies.Family::name).contains("Carburant");
+        assertThat(CategoryFamilies.of("grand frais")).map(CategoryFamilies.Family::name).contains("Courses");
         assertThat(CategoryFamilies.named("santé")).isPresent();
     }
 

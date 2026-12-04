@@ -134,6 +134,32 @@ class ClassificationIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void known_organisations_are_proposed_and_a_new_category_is_created_from_a_merchant() {
+        var home = api.newHome();
+        var logement = idOf(api.get(home, "/expense-categories", JSON_LIST), "logement");
+        var csv = header() + row(TODAY, "Paiement par carte", "X9999 EDF 01/12", "80,00", "");
+        for (int i = 0; i < 3; i++) {
+            csv += row(TODAY, "Paiement par carte", "X9999 GMF ASSURANCES 0" + (i + 1) + "/12", "45,00", "");
+        }
+        var preview = lines(api.preview(home, csv));
+        assertThat(find(preview, "EDF", "label")).containsEntry("categoryId", logement.toString())
+                .containsEntry("confidence", "LIKELY");
+        assertThat(find(preview, "GMF ASSURANCES", "label")).containsEntry("confidence", "NONE");
+        api.importLines(home, importBody(home, preview, Map.of()));
+
+        // GMF reste à classer : la famille « Assurances » est reconnue et sa création suggérée.
+        var overview = api.get(home, CLASSIFICATION, JSON);
+        assertThat(find(list(overview, "groups"), "gmf assurances", "key")).containsEntry("family", "Assurances");
+        assertThat(find(list(overview, "suggestions"), "Assurances", "family")).containsEntry("count", 3);
+
+        // Nouvelle catégorie en un geste depuis le commerçant.
+        assertThat(classify(home, "gmf assurances", Map.of("newCategoryName", "Assurances")))
+                .containsEntry("reclassified", 3);
+        var assurances = idOf(api.get(home, "/expense-categories", JSON_LIST), "assurances");
+        assertThat(find(rules(home), "gmf assurances", "key")).containsEntry("categoryId", assurances.toString());
+    }
+
+    @Test
     void other_households_and_invalid_requests_are_refused() {
         var home = api.newHome();
         var stranger = api.newHome();

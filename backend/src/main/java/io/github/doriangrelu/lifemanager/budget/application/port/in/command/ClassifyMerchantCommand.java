@@ -3,11 +3,14 @@ package io.github.doriangrelu.lifemanager.budget.application.port.in.command;
 import java.util.UUID;
 
 /**
- * Choix d'une catégorie pour un commerçant.
- *
- * @param requesterId {@code sub} Keycloak du demandeur
- * @param merchantKey clé du commerçant (voir les groupes à classer)
- * @param categoryId  nouvelle catégorie de dépenses, ou {@code null} pour laisser le commerçant en « Autre »
+ * Classement d'un commerçant : catégorie existante ({@code categoryId}), nouvelle catégorie ({@code newCategoryName}),
+ * ou aucun des deux pour le laisser en « Autre ».
  */
-public record ClassifyMerchantCommand(String requesterId, UUID householdId, String merchantKey, UUID categoryId) {
+public record ClassifyMerchantCommand(String requesterId, UUID householdId, String merchantKey, UUID categoryId,
+                                      String newCategoryName) {
+
+    /** Vrai si les dépenses doivent changer de catégorie (sinon : laisser en « Autre »). */
+    public boolean moves() {
+        return categoryId != null || (newCategoryName != null && !newCategoryName.isBlank());
+    }
 }

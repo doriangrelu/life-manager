@@ -69,7 +69,8 @@ class ClassificationController {
             throw new InvalidValueException("Choisissez une catégorie, ou laissez le commerçant en « Autre »");
         }
         return new ClassifyMerchantResponse(classifyMerchant.classify(
-                new ClassifyMerchantCommand(user.getName(), householdId, key, request.categoryId())));
+                new ClassifyMerchantCommand(user.getName(), householdId, key, request.categoryId(),
+                        request.newCategoryName())));
     }
 
     static boolean isKey(String key) {

@@ -26,6 +26,7 @@
   import { displayName } from '../../text'
   import { formatDay } from '../../vehicles'
   import Segmented from '../../ui/molecules/Segmented.svelte'
+  import TextDialog from '../../ui/molecules/TextDialog.svelte'
 
   // Import d'un relevé (OFX ou CSV de la banque) en plein écran : fichier et titulaire, puis validation ligne
   // par ligne. Rien n'entre dans le budget avant « Importer ».
@@ -144,8 +145,36 @@
   function setCategory(row: Row, value: string) {
     row.categoryId = value || null
     row.newCategoryName = value ? null : row.newCategoryName
+    offerFor(row)
+  }
+
+  function offerFor(row: Row) {
     const count = sameMerchantRows(rows, row).length
     offer = count > 0 ? { fingerprint: row.line.fingerprint, count } : null
+  }
+
+  // « + Nouvelle catégorie… » : la catégorie est créée à l'import, sous le nom saisi.
+  const NEW = '__new'
+  let creatingFor = $state<Row | null>(null)
+  let creating = $state(false)
+
+  function pick(row: Row, select: HTMLSelectElement) {
+    if (select.value === NEW) {
+      select.value = categoryValue(row)
+      creatingFor = row
+      creating = true
+    } else {
+      setCategory(row, select.value)
+    }
+  }
+
+  function create(name: string) {
+    const row = creatingFor
+    if (row) {
+      row.categoryId = null
+      row.newCategoryName = name
+      offerFor(row)
+    }
   }
 
   function applyOffer(row: Row) {
@@ -254,9 +283,10 @@
                 <select
                   aria-label="Catégorie de {row.line.label}"
                   value={categoryValue(row)}
-                  onchange={(e) => setCategory(row, (e.currentTarget as HTMLSelectElement).value)}
+                  onchange={(e) => pick(row, e.currentTarget as HTMLSelectElement)}
                 >
                   <option value="">{row.newCategoryName ?? 'À classer (Autre)'}</option>
+                  <option value={NEW}>+ Nouvelle catégorie…</option>
                   {#each credit ? activeIncome : activeExpense as category (category.id)}
                     <option value={category.id}>{displayName(category.name)}</option>
                   {/each}
@@ -302,6 +332,15 @@
     {/if}
   </footer>
 </dialog>
+
+<TextDialog
+  bind:open={creating}
+  title="Nouvelle catégorie"
+  label="Nom de la catégorie{creatingFor ? ` pour ${creatingFor.line.label}` : ''}"
+  maxlength={40}
+  submitLabel="Choisir"
+  onsubmit={create}
+/>
 
 <style>
   /* Plein écran sur mobile, grande fenêtre centrée sur ordinateur. */

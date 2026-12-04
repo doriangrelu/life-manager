@@ -5,6 +5,7 @@
   import { formatCents } from '../../money'
   import { displayName } from '../../text'
   import { formatDay } from '../../vehicles'
+  import TextDialog from '../../ui/molecules/TextDialog.svelte'
 
   // Un commerçant à classer : la proposition de l'appli en un toucher, une autre catégorie, ou « Laisser en Autre ».
   // Proposition à vérifier d'un import : la catégorie actuelle est à confirmer ou à changer.
@@ -16,6 +17,7 @@
     disabled,
     guessIsOther,
     onclassify,
+    oncreate,
   }: {
     group: ClassificationGroup
     choices: Category[]
@@ -26,9 +28,20 @@
     guessIsOther: boolean
     /** Catégorie choisie, ou null pour laisser en « Autre ». */
     onclassify: (categoryId: string | null) => void
+    /** Nouvelle catégorie à créer, puis à remplir avec ce commerçant. */
+    oncreate: (name: string) => void
   } = $props()
 
+  const NEW = '__new'
+  let creating = $state(false)
+
   const name = $derived(displayName(group.label ?? group.key))
+  // Nom suggéré pour une nouvelle catégorie (famille reconnue), seulement si le foyer ne l'a pas déjà.
+  const familyHint = $derived(
+    group.family && !choices.some((c) => c.name.toLocaleLowerCase('fr') === group.family?.toLocaleLowerCase('fr'))
+      ? group.family
+      : null,
+  )
   const proposed = $derived(guessIsOther ? null : group.guess.categoryId)
   const level = $derived(group.toReview ? 'À vérifier' : confidenceLabel(group.guess.confidence))
   const reason = $derived(
@@ -68,11 +81,17 @@
       aria-label="Catégorie de {name}"
       {disabled}
       onchange={(e) => {
-        const value = (e.currentTarget as HTMLSelectElement).value
-        if (value) onclassify(value)
+        const select = e.currentTarget as HTMLSelectElement
+        if (select.value === NEW) {
+          select.value = ''
+          creating = true
+        } else if (select.value) {
+          onclassify(select.value)
+        }
       }}
     >
       <option value="">{proposed ? 'Autre catégorie…' : 'Choisir une catégorie…'}</option>
+      <option value={NEW}>+ Nouvelle catégorie{familyHint ? ` (${familyHint})` : ''}…</option>
       {#each choices.filter((c) => c.id !== proposed) as category (category.id)}
         <option value={category.id}>{displayName(category.name)}</option>
       {/each}
@@ -82,6 +101,16 @@
     {/if}
   </div>
 </div>
+
+<TextDialog
+  bind:open={creating}
+  title="Nouvelle catégorie"
+  label="Nom de la catégorie pour {name}"
+  initial={familyHint ?? ''}
+  maxlength={40}
+  submitLabel="Créer et ranger"
+  onsubmit={oncreate}
+/>
 
 <style>
   .group {

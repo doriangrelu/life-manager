@@ -63,7 +63,7 @@ class ImportProposalsTest {
     }
 
     private static ImportProposals proposals(List<ImportCandidate> candidates) {
-        var expenses = new HouseholdGuesser(Map.of(), CategoryModel.train(List.of()), Map.of("intermarche", COURSES));
+        var expenses = new HouseholdGuesser(Map.of(), CategoryModel.train(List.of()), Map.of("Courses", COURSES));
         return new ImportProposals(ImportProposals.words("Jean Testeur"), new ArrayList<>(candidates), expenses,
                 Map.of());
     }

@@ -31,15 +31,16 @@ public record ClassificationResponse(List<Group> groups, List<Rule> rules, List<
      * @param toReview   vrai s'il s'agit de confirmer la catégorie actuelle (proposition à vérifier d'un import)
      * @param categoryId catégorie actuelle de sa dépense la plus récente
      * @param guess      catégorie proposée par l'appli (niveau NONE si rien)
+     * @param family     nom de catégorie à créer suggéré (famille reconnue), ou {@code null}
      */
     @Serdeable
     public record Group(String key, @Nullable String label, int count, long totalCents, LocalDate lastDay,
-                        boolean toReview, UUID categoryId, GuessResponse guess) {
+                        boolean toReview, UUID categoryId, GuessResponse guess, @Nullable String family) {
 
         static Group from(GroupToClassify item) {
             var group = item.group();
             return new Group(group.key(), group.label(), group.count(), group.totalCents(), group.lastDay(),
-                    group.toReview(), group.categoryId(), GuessResponse.from(item.guess()));
+                    group.toReview(), group.categoryId(), GuessResponse.from(item.guess()), item.family());
         }
     }
 
