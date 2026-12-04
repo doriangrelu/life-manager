@@ -6,14 +6,17 @@
   import { categoryStyle } from '../../categoryStyle'
   import { formatCents } from '../../money'
   import { listMove, ms, rise } from '../../motion'
-  import { OPERATION_FILTERS, operations, type OperationFilter } from '../../operations'
+  import { OPERATION_FILTERS, operations, type Operation, type OperationFilter } from '../../operations'
+  import { isFiltering, matches, type Searchable } from '../../operationSearch'
   import { displayName } from '../../text'
   import Segmented from '../../ui/molecules/Segmented.svelte'
+  import OperationSearchBar from './OperationSearchBar.svelte'
   import ProjectTag from './ProjectTag.svelte'
 
-  // Opérations du mois (option « Rentrées et bilan ») : dépenses et rentrées mêlées, par date.
+  // Opérations du mois : dépenses, et rentrées mêlées par date si le foyer suit ses rentrées.
   // Une rentrée se reconnaît à sa pastille verte et à son montant vert « + ».
   let {
+    withIncomes = true,
     expenses,
     incomes,
     categories,
@@ -24,6 +27,8 @@
     onopenexpense,
     onopenincome,
   }: {
+    /** Suivi des rentrées : choix Tout / Dépenses / Rentrées. Sinon, dépenses seules. */
+    withIncomes?: boolean
     /** Nom du projet d'une dépense rattachée, ou null. */
     projectName?: (id: string | null) => string | null
     expenses: Expense[]
@@ -37,20 +42,66 @@
   } = $props()
 
   let filter = $state<OperationFilter>('all')
-  const shown = $derived(operations(expenses, incomes, filter))
+  let query = $state('')
+  let categoryId = $state<string | null>(null)
+  const criteria = $derived({ query, categoryId })
+  const filtering = $derived(isFiltering(criteria))
 
   const nameIn = (list: Category[], id: string, fallback: string) =>
     displayName(list.find((c) => c.id === id)?.name ?? fallback)
+
+  // Ce que la recherche sait d'une opération : libellé, catégorie, personnes, montant.
+  function searchable(operation: Operation): Searchable {
+    if (operation.kind === 'income') {
+      const income = operation.income
+      const texts = [income.label ?? '', nameIn(incomeCategories, income.categoryId, ''), receiverName(income.receivedBy)]
+      return { texts, amountCents: income.amountCents, categoryId: income.categoryId }
+    }
+    const expense = operation.expense
+    const texts = [
+      expense.label ?? '',
+      nameIn(categories, expense.categoryId, ''),
+      memberName(expense.paidBy),
+      memberName(expense.beneficiary),
+      projectName(expense.projectId) ?? '',
+    ]
+    return { texts, amountCents: expense.amountCents, categoryId: expense.categoryId }
+  }
+
+  const shown = $derived(operations(expenses, incomes, filter).filter((o) => matches(searchable(o), criteria)))
+  // Total des opérations retenues : rentrées moins dépenses (les dépenses hors budget comptent aussi).
+  const shownCents = $derived(
+    shown.reduce((sum, o) => sum + (o.kind === 'income' ? o.income.amountCents : -o.expense.amountCents), 0),
+  )
+  // Filtre par catégorie : celles des dépenses, puis celles des rentrées (archivées seulement si utilisées ce mois).
+  const used = $derived(new Set([...expenses.map((e) => e.categoryId), ...incomes.map((i) => i.categoryId)]))
+  const offered = (list: Category[]) => list.filter((c) => !c.archived || used.has(c.id))
+  const filterCategories = $derived(offered(categories))
+  const filterIncomeCategories = $derived(withIncomes ? offered(incomeCategories) : [])
+  const count = $derived(`${shown.length} opération${shown.length > 1 ? 's' : ''}`)
   const dayLabel = (day: string) =>
     new Date(`${day}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
 </script>
 
 {#if expenses.length + incomes.length > 0}
   <section class="stack">
-    <h2>Opérations du mois</h2>
-    <Segmented label="Afficher" hideLabel options={OPERATION_FILTERS} bind:value={filter} />
+    <h2>{withIncomes ? 'Opérations du mois' : 'Dépenses du mois'}</h2>
+    <OperationSearchBar bind:query bind:categoryId categories={filterCategories} incomeCategories={filterIncomeCategories} />
+    {#if withIncomes}
+      <Segmented label="Afficher" hideLabel options={OPERATION_FILTERS} bind:value={filter} />
+    {/if}
+    {#if filtering}
+      <p class="summary" role="status">
+        {count}
+        {#if shown.length > 0}
+          · <span class:positive={shownCents > 0} class:negative={shownCents < 0}>{shownCents > 0 ? '+' : shownCents < 0 ? '−' : ''}{formatCents(Math.abs(shownCents))}</span>
+        {/if}
+      </p>
+    {/if}
     {#if shown.length === 0}
-      <p class="muted empty">{filter === 'incomes' ? 'Aucune rentrée ce mois-ci.' : 'Aucune dépense ce mois-ci.'}</p>
+      <p class="muted empty">
+        {filtering ? 'Aucune opération ne correspond.' : filter === 'incomes' ? 'Aucune rentrée ce mois-ci.' : 'Aucune dépense ce mois-ci.'}
+      </p>
     {/if}
     <ul class="operations">
       {#each shown as operation (operation.kind + operation.id)}
@@ -151,6 +202,11 @@
   .negative.off {
     color: var(--color-text-muted);
     text-decoration: line-through;
+  }
+  .summary {
+    margin: 0;
+    font-weight: 700;
+    color: var(--color-text-muted);
   }
   .empty {
     margin: 0;

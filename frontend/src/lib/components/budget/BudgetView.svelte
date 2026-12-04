@@ -35,7 +35,6 @@
   import CategoryBreakdown from './CategoryBreakdown.svelte'
   import CategoryManager from './CategoryManager.svelte'
   import ExpenseForm from './ExpenseForm.svelte'
-  import ExpenseList from './ExpenseList.svelte'
   import IncomeForm from './IncomeForm.svelte'
   import OperationList from './OperationList.svelte'
   import IncomeTrackingPromo from '../IncomeTrackingPromo.svelte'
@@ -294,21 +293,18 @@
     {#if progress.length > 0}
       <CategoryBreakdown {budget} {progress} {memberName} onmanage={() => (managingCategories = true)} onplan={openPlan} />
     {/if}
-    {#if $incomeTracking}
-      <OperationList
-        expenses={budget.expenses}
-        incomes={budget.incomes}
-        {categories}
-        {incomeCategories}
-        {memberName}
-        {receiverName}
-        {projectName}
-        onopenexpense={openEditor}
-        onopenincome={openIncome}
-      />
-    {:else}
-      <ExpenseList expenses={budget.expenses} {categories} {memberName} {projectName} onopen={openEditor} />
-    {/if}
+    <OperationList
+      withIncomes={$incomeTracking === true}
+      expenses={budget.expenses}
+      incomes={$incomeTracking ? budget.incomes : []}
+      {categories}
+      {incomeCategories}
+      {memberName}
+      {receiverName}
+      {projectName}
+      onopenexpense={openEditor}
+      onopenincome={openIncome}
+    />
     {#if progress.length === 0}
       <button class="link manage" onclick={() => (managingCategories = true)}>Gérer les catégories</button>
     {/if}
