@@ -50,7 +50,7 @@ class ImportStatementUseCase implements ImportStatement {
         }
         int created = 0;
         for (var line : command.lines()) {
-            if (imports.claim(household, line.fingerprint(), line.date(), clock.instant())) {
+            if (imports.claim(household, line.fingerprint(), line.merchantKey(), line.date(), clock.instant())) {
                 var settlement = apply(household, holder, line);
                 imports.settle(household, line.fingerprint(), settlement);
                 created += "IMPORTED".equals(settlement.status()) ? 1 : 0;

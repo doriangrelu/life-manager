@@ -1,6 +1,7 @@
 package io.github.doriangrelu.lifemanager.budget.application.port.out;
 
 import io.github.doriangrelu.lifemanager.budget.application.port.in.result.ImportCandidate;
+import io.github.doriangrelu.lifemanager.budget.application.port.in.result.ImportedExpense;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryKind;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.HouseholdId;
 
@@ -21,9 +22,13 @@ public interface BankImports {
     /**
      * Enregistre l'opération si elle ne l'est pas encore.
      *
+     * @param merchantKey clé du marchand (regroupement des opérations à classer), ou {@code null}
      * @return faux si elle l'était déjà (double envoi) : rien n'est alors créé
      */
-    boolean claim(HouseholdId household, String fingerprint, LocalDate operatedOn, Instant at);
+    boolean claim(HouseholdId household, String fingerprint, String merchantKey, LocalDate operatedOn, Instant at);
+
+    /** Dépenses créées par un import et encore classées dans cette catégorie, la plus récente d'abord. */
+    List<ImportedExpense> importedExpenses(HouseholdId household, UUID categoryId);
 
     /** Statut final et éléments liés d'une opération réservée par {@link #claim}. */
     void settle(HouseholdId household, String fingerprint, Settlement settlement);

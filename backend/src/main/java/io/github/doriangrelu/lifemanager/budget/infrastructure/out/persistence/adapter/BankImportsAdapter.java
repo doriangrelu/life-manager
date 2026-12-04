@@ -1,6 +1,7 @@
 package io.github.doriangrelu.lifemanager.budget.infrastructure.out.persistence.adapter;
 
 import io.github.doriangrelu.lifemanager.budget.application.port.in.result.ImportCandidate;
+import io.github.doriangrelu.lifemanager.budget.application.port.in.result.ImportedExpense;
 import io.github.doriangrelu.lifemanager.budget.application.port.out.BankImports;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryKind;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.HouseholdId;
@@ -34,8 +35,18 @@ class BankImportsAdapter implements BankImports {
     }
 
     @Override
-    public boolean claim(HouseholdId household, String fingerprint, LocalDate operatedOn, Instant at) {
-        return table.insertIfAbsent(household.value(), fingerprint, operatedOn, at) == 1;
+    public boolean claim(HouseholdId household, String fingerprint, String merchantKey, LocalDate operatedOn,
+                         Instant at) {
+        var key = merchantKey == null || merchantKey.isBlank() ? null : merchantKey;
+        return table.insertIfAbsent(household.value(), fingerprint, key, operatedOn, at) == 1;
+    }
+
+    @Override
+    public List<ImportedExpense> importedExpenses(HouseholdId household, UUID categoryId) {
+        return table.findImportedExpenses(household.value(), categoryId).stream()
+                .map(row -> new ImportedExpense(row.expenseId(), row.merchantKey(), row.label(), row.amountCents(),
+                        row.day()))
+                .toList();
     }
 
     @Override
