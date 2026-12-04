@@ -13,11 +13,11 @@
 ## 3. Livraison
 
 - [x] 3.1 Navigateur, parcours natif, suite complète
-- [ ] 3.2 Livraison v0.19.1
+- [x] 3.2 Livraison v0.19.1
 
 ## 4. Complément v0.19.2 : apprentissage large
 
 - [x] 4.1 `FamilyDictionary` (21 familles, enseignes + mots génériques, noms voisins de catégorie, accents indifférents)
 - [x] 4.2 Mots génériques = « à vérifier » seulement, après la règle et le modèle ; terme le plus long prioritaire
 - [x] 4.3 Mesure de couverture (`StartingKnowledgeCoverageTest`) : 18 % → 61 % proposés, 93 % reconnus
-- [ ] 4.4 Livraison v0.19.2
+- [x] 4.4 Livraison v0.19.2
