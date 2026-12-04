@@ -135,7 +135,7 @@ Change `openspec/changes/projets`, réponses de Dorian dans le proposal.
 
 - **Étude A, connexions externes** : quels services peuvent alimenter l'application tout seuls (agrégation bancaire DSP2, fournisseurs d'énergie, assurances), avec coût, sécurité et faisabilité en auto-hébergé. La vision excluait l'agrégation automatique : à rediscuter avec l'étude.
 - **Étude B, IA** : quel modèle et où (API externe ou modèle local), quelles données envoyées, coût, confidentialité.
-- **Lot 10a (v0.17.0, proposé le 2026-12-04)** : import de relevés OFX (recommandé, identifiant `FITID`) et CSV de la banque, idempotent, écran « À valider », rapprochement avec les dépenses existantes, catégories par règles apprises, **sans IA** (choix de Dorian : pas de coût). Change `openspec/changes/import-releves` (6 questions).
+- **Lot 10a (v0.17.0, livré le 2026-12-04)** : import de relevés OFX (recommandé, identifiant `FITID`) et CSV de la banque, idempotent, écran « À valider », rapprochement avec les dépenses existantes, catégories par règles apprises, **sans IA** (choix de Dorian : pas de coût). Change `openspec/changes/import-releves` (6 questions).
 - Puis :
   - **import de relevés** (CSV/OFX) avec rapprochement automatique des dépenses ;
   - **catégorisation par IA** ;

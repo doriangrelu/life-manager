@@ -16,4 +16,4 @@
 ## 3. Livraison
 
 - [x] 3.1 Parcours natif, doc, confidentialité
-- [ ] 3.2 Livraison v0.17.0
+- [x] 3.2 Livraison v0.17.0
