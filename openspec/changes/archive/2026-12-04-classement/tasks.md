@@ -23,4 +23,4 @@
 ## 4. Livraison
 
 - [x] 4.1 Navigateur (mobile, bureau, clair, sombre), parcours natif, doc
-- [ ] 4.2 Livraison v0.19.0
+- [x] 4.2 Livraison v0.19.0
