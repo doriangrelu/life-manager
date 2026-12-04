@@ -25,6 +25,12 @@
       rappels.
     </li>
     <li>
+      <strong>Relevés bancaires importés</strong> : le fichier est lu puis oublié, jamais conservé ni envoyé à un
+      tiers. Seules les opérations que vous validez deviennent des dépenses ou des rentrées ; pour ne jamais importer
+      deux fois la même opération, l'application garde une empreinte de chaque opération vue (sans libellé ni
+      référence bancaire), et la catégorie choisie pour chaque commerçant.
+    </li>
+    <li>
       <strong>Journaux techniques</strong> du serveur (adresse IP, date, page demandée), gardés quelques jours,
       uniquement pour la sécurité et le dépannage.
     </li>

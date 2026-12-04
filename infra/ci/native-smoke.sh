@@ -113,6 +113,34 @@ call "$ALICE" PUT "/households/$HOUSEHOLD/expense-categories/$CATEGORY/budget" 2
 call "$ALICE" GET "/households/$HOUSEHOLD/budget/$MONTH" 200
 [ "$(body "['plans'][0]['plannedCents']")" = "40000" ] || fail "budget prévu absent : $(head -c 400 "$WORK/body")"
 
+echo "== Import de relevé (CSV Windows-1252, idempotent)"
+DAY_FR=$(date +%d/%m/%Y)
+printf '\nALICE\nCompte de Dépôt carte n° 99999999999;\n\nDate d'"'"'opération;Libellé;Débit euros;Crédit euros;\n%s;"Paiement par carte\nX9999 DELVIL SA VENELLES 01/12 - Intermarché\n";45,67;;\n%s;"Souscription\nPLACEMENT\n";300,00;;\n' \
+  "$DAY_FR" "$DAY_FR" | iconv -f UTF-8 -t WINDOWS-1252 > "$WORK/releve.csv"
+statement_preview() {
+  STEP=$((STEP + 1))
+  code=$(curl -s -o "$WORK/body" -w '%{http_code}' -H "Authorization: Bearer $ALICE" -F "file=@$WORK/releve.csv" \
+    -F "holderName=Alice" "$API/api/households/$HOUSEHOLD/statements/preview")
+  [ "$code" = 200 ] || fail "étape $STEP : lecture du relevé → $code : $(head -c 300 "$WORK/body")"
+  echo "ok $STEP : lecture du relevé → $code"
+}
+statement_preview
+[ "$(body "['lines'][0]['label']")" = "Intermarché" ] || fail "libellé Windows-1252 mal lu : $(head -c 300 "$WORK/body")"
+[ "$(body "['lines'][1]['decision']")" = "IGNORE" ] || fail "épargne non ignorée : $(head -c 300 "$WORK/body")"
+IMPORT_BODY=$(python3 -c "
+import json, sys
+preview = json.load(open('$WORK/body'))
+lines = [dict(fingerprint=l['fingerprint'], date=l['date'], amountCents=l['amountCents'], label=l['label'],
+              merchantKey=l['merchantKey'], decision=l['decision'], categoryId='$CATEGORY' if l['decision'] == 'IMPORT' else None,
+              newCategoryName=None, matchId=(l['match'] or {}).get('id')) for l in preview['lines']]
+print(json.dumps(dict(payerId='$ALICE_ID', lines=lines)))")
+call "$ALICE" POST "/households/$HOUSEHOLD/statements/import" 200 "$IMPORT_BODY"
+[ "$(body "['created']")" = "1" ] || fail "import : $(head -c 300 "$WORK/body")"
+statement_preview
+[ "$(body "['alreadyImported']")" = "2" ] || fail "relevé réimporté : $(head -c 300 "$WORK/body")"
+call "$ALICE" GET "/households/$HOUSEHOLD/budget/$MONTH" 200
+[ "$(body "['totalCents']")" = "5801" ] || fail "total après import inattendu : $(head -c 400 "$WORK/body")"
+
 echo "== Courses"
 eventually 10 call "$BOB" GET "/households/$HOUSEHOLD/shopping-lists" 200
 LIST=$(body "[0]['id']")
@@ -156,11 +184,11 @@ call "$ALICE" POST "/households/$HOUSEHOLD/vehicles/$VEHICLE/maintenance" 201 \
   "{\"performedOn\":\"$TODAY\",\"kind\":\"OIL_CHANGE\",\"costCents\":2500,\"budget\":{\"categoryId\":\"$CATEGORY\",\"payerId\":\"$ALICE_ID\"}}"
 OIL=$(body "['id']")
 [ "$(body "['inBudget']")" = "True" ] || fail "opération non marquée dans le budget : $(head -c 300 "$WORK/body")"
-month_total_is 3734 "vidange ajoutée au budget"
+month_total_is 8301 "vidange ajoutée au budget"
 call "$ALICE" POST "/households/$HOUSEHOLD/vehicles/$VEHICLE/maintenance/$OIL/budget" 409 \
   "{\"categoryId\":\"$CATEGORY\",\"payerId\":\"$ALICE_ID\"}"
 call "$ALICE" DELETE "/households/$HOUSEHOLD/vehicles/$VEHICLE/maintenance/$OIL" 204
-month_total_is 1234 "dépense retirée avec l'opération"
+month_total_is 5801 "dépense retirée avec l'opération"
 
 echo "== Pièces d'usure et kilométrage"
 call "$ALICE" POST "/households/$HOUSEHOLD/vehicles/$VEHICLE/parts" 201 \
@@ -187,7 +215,7 @@ call "$ALICE" GET "/households/$HOUSEHOLD/charges/$CHARGE/occurrences" 200
 call "$ALICE" POST "/households/$HOUSEHOLD/charges/$CHARGE/occurrences/$OCCURRENCE/confirm" 200 '{"amountCents":9240}'
 # 12,34 € saisis + 39,99 € (fixe) + 92,40 € (variable confirmée).
 eventually 10 call "$ALICE" GET "/households/$HOUSEHOLD/budget/$MONTH" 200
-[ "$(body "['totalCents']")" = "14473" ] || fail "dépenses des charges absentes du budget : $(head -c 400 "$WORK/body")"
+[ "$(body "['totalCents']")" = "19040" ] || fail "dépenses des charges absentes du budget : $(head -c 400 "$WORK/body")"
 STEP=$((STEP + 1))
 code=$(curl -s -o "$WORK/body" -w '%{http_code}' -H "Authorization: Bearer $ALICE" -F "file=@$WORK/facture.pdf;type=application/pdf" \
   "$API/api/households/$HOUSEHOLD/charges/$CHARGE/occurrences/$OCCURRENCE/invoices")
@@ -206,9 +234,9 @@ call "$ALICE" POST "/households/$HOUSEHOLD/charges" 201 \
 # 1 000 € saisis + 2 000 € de la rentrée récurrente du jour ; résultat = 3 000 € − 144,73 €.
 eventually 10 call "$ALICE" GET "/households/$HOUSEHOLD/budget/$MONTH" 200
 [ "$(body "['incomeCents']")" = "300000" ] || fail "rentrées du mois inattendues : $(head -c 400 "$WORK/body")"
-[ "$(body "['resultCents']")" = "285527" ] || fail "résultat du mois inattendu : $(head -c 400 "$WORK/body")"
+[ "$(body "['resultCents']")" = "280960" ] || fail "résultat du mois inattendu : $(head -c 400 "$WORK/body")"
 call "$ALICE" GET "/households/$HOUSEHOLD/report?from=$MONTH&to=$MONTH" 200
-[ "$(body "['resultCents']")" = "285527" ] || fail "bilan inattendu : $(head -c 400 "$WORK/body")"
+[ "$(body "['resultCents']")" = "280960" ] || fail "bilan inattendu : $(head -c 400 "$WORK/body")"
 call "$ALICE" GET "/households/$HOUSEHOLD/charges/forecast?from=$TODAY&to=$(date -d '+2 months' +%F)" 200
 [ "$(body "[0]['status']")" != "" ] || fail "prévisions vides : $(head -c 400 "$WORK/body")"
 # Crédit : prêt + assurance en une mensualité, avec une dernière échéance (première dans 40 jours : rien n'est payé ici).
@@ -242,7 +270,7 @@ call "$ALICE" GET "/households/$HOUSEHOLD/projects/$PROJECT/expenses" 200
 [ "$(body "['totalCents']")" = "50000" ] || fail "dépenses du projet inattendues : $(head -c 400 "$WORK/body")"
 # Budget à part : le total du mois ne bouge pas (14 473 centimes, comme avant).
 call "$ALICE" GET "/households/$HOUSEHOLD/budget/$MONTH" 200
-[ "$(body "['totalCents']")" = "14473" ] || fail "dépense de projet à budget à part comptée : $(head -c 400 "$WORK/body")"
+[ "$(body "['totalCents']")" = "19040" ] || fail "dépense de projet à budget à part comptée : $(head -c 400 "$WORK/body")"
 call "$ALICE" DELETE "/households/$HOUSEHOLD/projects/$PROJECT" 204
 
 echo "== Version (publique, sans jeton)"

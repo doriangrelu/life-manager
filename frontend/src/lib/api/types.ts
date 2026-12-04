@@ -271,6 +271,52 @@ export interface WearPart extends WearPartInput {
   kmDone: number | null
 }
 
+// ---- Import de relevés : montant signé en centimes (négatif = dépense, positif = rentrée).
+
+export type StatementDecision = 'IMPORT' | 'IGNORE' | 'MATCH' | 'CONFIRM'
+
+/** Dépense ou rentrée déjà dans le budget, rapprochée d'une opération du relevé. */
+export interface StatementMatch {
+  type: 'EXPENSE' | 'INCOME'
+  id: string
+  amountCents: number
+  date: string
+  label: string | null
+  recurring: boolean
+}
+
+export interface StatementLine {
+  fingerprint: string
+  date: string
+  amountCents: number
+  kind: string
+  label: string
+  merchantKey: string
+  decision: StatementDecision
+  /** Motif d'une ligne ignorée d'office : INTERNAL_TRANSFER, SAVING, WITHDRAWAL. */
+  reason: string | null
+  categoryId: string | null
+  newCategoryName: string | null
+  match: StatementMatch | null
+}
+
+export interface StatementPreview {
+  lines: StatementLine[]
+  alreadyImported: number
+}
+
+export interface StatementImportLine {
+  fingerprint: string
+  date: string
+  amountCents: number
+  label: string
+  merchantKey: string
+  decision: 'IMPORT' | 'IGNORE' | 'MATCH' | 'LINK_RECURRING'
+  categoryId: string | null
+  newCategoryName: string | null
+  matchId: string | null
+}
+
 /** Fichier joint à une opération du carnet ; mediaType est le type vérifié par le serveur. */
 export interface Attachment {
   id: string

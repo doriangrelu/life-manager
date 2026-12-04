@@ -86,6 +86,22 @@ export async function apiUpload<T>(path: string, file: File, onprogress: (ratio:
   })
 }
 
+/** Envoi d'un formulaire multipart (fichier et champs) dont la réponse est du JSON. */
+export async function apiForm<T>(path: string, form: FormData): Promise<T> {
+  const token = await requireToken()
+  let response: Response
+  try {
+    response = await fetch(`/api${path}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form })
+  } catch {
+    throw new ApiError(0, 'Envoi impossible : vérifiez votre connexion, puis réessayez.')
+  }
+  const json: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new ApiError(response.status, response.status === 413 ? 'Fichier trop lourd (10 Mo au plus)' : readableMessage(response.status, json))
+  }
+  return json as T
+}
+
 function uploadErrorMessage(request: XMLHttpRequest): string {
   if (request.status === 413) {
     return 'Fichier trop lourd (10 Mo au plus)'

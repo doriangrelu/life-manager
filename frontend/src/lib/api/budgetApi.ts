@@ -1,5 +1,17 @@
-import { apiRequest } from './http'
-import type { BudgetReport, Category, CategoryPlanInput, Expense, ExpenseInput, FlowDirection, Income, IncomeInput, MonthlyBudget } from './types'
+import { apiForm, apiRequest } from './http'
+import type {
+  BudgetReport,
+  Category,
+  CategoryPlanInput,
+  Expense,
+  ExpenseInput,
+  FlowDirection,
+  Income,
+  IncomeInput,
+  MonthlyBudget,
+  StatementImportLine,
+  StatementPreview,
+} from './types'
 
 const base = (householdId: string) => `/households/${householdId}`
 
@@ -48,6 +60,23 @@ export function recordExpense(householdId: string, expense: ExpenseInput): Promi
 
 export function correctExpense(householdId: string, expenseId: string, expense: ExpenseInput): Promise<Expense> {
   return apiRequest('PUT', `${base(householdId)}/expenses/${expenseId}`, expense)
+}
+
+/** Lit un relevé OFX ou CSV et propose une décision par opération ; rien n'est enregistré. */
+export function previewStatement(householdId: string, file: File, holderName: string): Promise<StatementPreview> {
+  const form = new FormData()
+  form.append('file', file, file.name)
+  form.append('holderName', holderName)
+  return apiForm(`/households/${householdId}/statements/preview`, form)
+}
+
+/** Applique les décisions ; renvoie le nombre de dépenses et rentrées créées. */
+export function importStatement(
+  householdId: string,
+  payerId: string,
+  lines: StatementImportLine[],
+): Promise<{ created: number }> {
+  return apiRequest('POST', `/households/${householdId}/statements/import`, { payerId, lines })
 }
 
 export function deleteExpense(householdId: string, expenseId: string): Promise<void> {

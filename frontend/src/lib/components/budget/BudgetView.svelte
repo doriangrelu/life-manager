@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ms, rise } from '../../motion'
-  import { CalendarCheck, ChevronLeft, ChevronRight } from '@lucide/svelte'
+  import { CalendarCheck, ChevronLeft, ChevronRight, FileUp } from '@lucide/svelte'
   import { scale } from 'svelte/transition'
   import { onMount } from 'svelte'
   import { forecast as loadForecast } from '../../api/billsApi'
@@ -41,6 +41,7 @@
   import IncomeTrackingPromo from '../IncomeTrackingPromo.svelte'
   import MonthHero from './MonthHero.svelte'
   import PlanDialog from './PlanDialog.svelte'
+  import StatementImport from './StatementImport.svelte'
 
   // Onglet Budget : la vue du mois, d'où l'on saisit, corrige ou supprime des dépenses.
   let { householdId, profile }: { householdId: string; profile: UserProfile } = $props()
@@ -181,6 +182,10 @@
     return true
   }
 
+  // Import de relevé : fenêtre plein écran, puis confirmation discrète sous la liste.
+  let importing = $state(false)
+  let importNotice = $state<string | null>(null)
+
   // Après une saisie : le mois, et les catégories (une précision sous « Autre » a pu en créer une).
   async function reloadAfterSave() {
     const [loadedCategories, loadedIncomeCategories] = await Promise.all([
@@ -307,6 +312,12 @@
     {#if progress.length === 0}
       <button class="link manage" onclick={() => (managingCategories = true)}>Gérer les catégories</button>
     {/if}
+    {#if importNotice}
+      <p class="notice" role="status">{importNotice}</p>
+    {/if}
+    <button class="soft import" onclick={() => (importing = true)}>
+      <FileUp size={16} strokeWidth={2.4} /> Importer un relevé bancaire
+    </button>
   </div>
 {:else if !error}
   <Skeleton variant="hero" />
@@ -314,6 +325,22 @@
 {/if}
 
 <Fab label={$incomeTracking ? 'Ajouter une dépense ou une rentrée' : 'Ajouter une dépense'} onclick={() => openEditor(null)} />
+
+{#if importing}
+  <StatementImport
+    {householdId}
+    {members}
+    currentUserId={profile.userId}
+    {categories}
+    {incomeCategories}
+    incomeTracking={$incomeTracking === true}
+    ondone={(created) => {
+      importNotice = created > 0 ? `${created} opération${created > 1 ? 's' : ''} importée${created > 1 ? 's' : ''}` : 'Relevé validé'
+      run(reloadAfterSave)
+    }}
+    onclose={() => (importing = false)}
+  />
+{/if}
 
 <Modal bind:open={editorOpen} title={modalTitle}>
   {#if $incomeTracking && !editing && !editingIncome}
@@ -422,6 +449,19 @@
   }
   .manage {
     justify-self: center;
+  }
+  .import {
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 72px; /* reste visible au-dessus du bouton + flottant */
+  }
+  .notice {
+    margin: 0;
+    text-align: center;
+    font-weight: 700;
+    color: var(--color-success);
   }
   .entry-kind {
     margin-bottom: 16px;

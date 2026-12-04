@@ -46,4 +46,10 @@ public interface HouseholdDataJdbcRepository extends GenericRepository<Household
 
     @Query("DELETE FROM authorship WHERE household_id = :householdId")
     void eraseAuthorship(UUID householdId);
+
+    /** Opérations bancaires vues et règles de catégorie (les règles avant les catégories). */
+    @Query("""
+            WITH ops AS (DELETE FROM bank_operation WHERE household_id = :householdId)
+            DELETE FROM category_rule WHERE household_id = :householdId""")
+    void eraseBankImports(UUID householdId);
 }

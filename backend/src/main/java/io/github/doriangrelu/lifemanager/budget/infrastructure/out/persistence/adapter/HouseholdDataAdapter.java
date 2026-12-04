@@ -28,6 +28,7 @@ class HouseholdDataAdapter implements HouseholdData {
     public List<UUID> erase(HouseholdId householdId) {
         var id = householdId.value();
         table.eraseAuthorship(id);
+        table.eraseBankImports(id);
         table.erase1(id);
         table.erase2(id);
         table.eraseProjects(id);
