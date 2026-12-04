@@ -33,6 +33,8 @@ Dorian administre seul Life Manager, sans aucun écran pour le faire. Pour voir 
 
 ## Questions à trancher
 
+> **Réponse de Dorian (04/12) : « Oui à tout, suis tes recommandations ».** Toutes les recommandations ci-dessous sont retenues.
+
 1. **Où vit le back-office ?**
    - **(A, recommandé)** section cachée de la PWA, protégée par le rôle `app-admin` lu par l'API. Rien de neuf à héberger, même connexion, même design ; la sécurité repose sur l'API (403), pas sur le fait de cacher l'écran.
    - (B) petite appli séparée sur un sous-domaine (`admin.dorian-grelu.fr`) derrière oauth2-proxy + realm `infra`, comme Dozzle. Double barrière, mais une appli, une image et une route Caddy de plus à maintenir, et l'API doit quand même faire confiance à un second realm.
