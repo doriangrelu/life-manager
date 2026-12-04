@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { toClassifyCount } from '../../toClassify'
   import { incomeTracking } from '../../householdSettings'
+  import { badgeText } from '../atoms/badge'
   import { spaceOf, visibleEntries } from '../../navigation'
   import type { Section } from '../../route'
 
@@ -12,13 +14,24 @@
 </script>
 
 {#if entries.length > 1}
-  <nav class="space-tabs" aria-label="Écrans de l'espace {space.label}">
+  <!-- 4 écrans et plus sur un petit téléphone : seul l'écran ouvert montre son nom, les autres leur icône. -->
+  <nav class="space-tabs" class:compact={entries.length >= 4} aria-label="Écrans de l'espace {space.label}">
     {#each entries as entry (entry.section)}
       {@const Icon = entry.icon}
       {@const current = entry.section === active}
-      <button class:active={current} aria-current={current ? 'page' : undefined} onclick={() => onselect(entry.section)}>
+      {@const count = entry.badge ? $toClassifyCount : 0}
+      <button
+        class:active={current}
+        aria-current={current ? 'page' : undefined}
+        aria-label={count > 0 ? `${entry.label}, ${count} à classer` : entry.label}
+        title={entry.label}
+        onclick={() => onselect(entry.section)}
+      >
         <Icon size={16} strokeWidth={current ? 2.6 : 2.2} />
-        {entry.label}
+        <span class="label">{entry.label}</span>
+        {#if count > 0}
+          <span class="badge" aria-hidden="true">{badgeText(count)}</span>
+        {/if}
       </button>
     {/each}
   </nav>
@@ -54,6 +67,19 @@
       color 0.2s ease,
       box-shadow 0.2s ease;
   }
+  .badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
   button.active {
     background: var(--color-surface);
     color: var(--color-primary-text);
@@ -74,6 +100,16 @@
     button {
       padding: 0 11px;
       gap: 5px;
+    }
+    .compact button:not(.active) .label {
+      display: none;
+    }
+    .compact {
+      align-self: stretch;
+    }
+    .compact button {
+      flex: 1 1 auto;
+      justify-content: center;
     }
   }
   @media (min-width: 900px) {

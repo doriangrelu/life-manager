@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { ForecastItem, StatementLine } from './api/types'
-import { filterOf, initialRows, occurrencesToConfirm, pendingQuestions, toImportLine } from './statementImport'
+import {
+  applyToMerchant,
+  filterOf,
+  initialRows,
+  isDoubtful,
+  occurrencesToConfirm,
+  pendingQuestions,
+  sameMerchantRows,
+  toImportLine,
+} from './statementImport'
 
 const line = (over: Partial<StatementLine>): StatementLine => ({
   fingerprint: 'fp',
@@ -14,6 +23,8 @@ const line = (over: Partial<StatementLine>): StatementLine => ({
   categoryId: 'courses',
   newCategoryName: null,
   match: null,
+  confidence: 'SURE',
+  guess: null,
   ...over,
 })
 
@@ -65,5 +76,32 @@ describe('lignes à valider', () => {
     const rows = initialRows([line({ amountCents: 5000 })], [salaryDue], false)
     expect(rows[0].hidden).toBe(true)
     expect(toImportLine(rows[0])).toBeNull()
+  })
+})
+
+describe('classement à l\'import', () => {
+  it('repère les propositions à vérifier tant qu\'on n\'y touche pas', () => {
+    const rows = initialRows([line({ confidence: 'CHECK' }), line({ fingerprint: 'b' })], [], true)
+    expect(rows.map(isDoubtful)).toEqual([true, false])
+    rows[0].categoryId = 'loisirs'
+    expect(isDoubtful(rows[0])).toBe(false)
+  })
+
+  it('envoie ce que l\'appli proposait, pour le taux de réussite', () => {
+    const rows = initialRows([line({ confidence: 'LIKELY' })], [], true)
+    rows[0].categoryId = 'loisirs'
+    expect(toImportLine(rows[0])).toMatchObject({ categoryId: 'loisirs', proposedCategoryId: 'courses', confidence: 'LIKELY' })
+  })
+
+  it('applique un choix aux autres opérations du même commerçant', () => {
+    const rows = initialRows(
+      [line({ fingerprint: 'a' }), line({ fingerprint: 'b' }), line({ fingerprint: 'c', merchantKey: 'picard' })],
+      [],
+      true,
+    )
+    rows[0].categoryId = 'loisirs'
+    expect(sameMerchantRows(rows, rows[0])).toEqual([rows[1]])
+    expect(applyToMerchant(rows, rows[0])).toBe(1)
+    expect(rows.map((r) => r.categoryId)).toEqual(['loisirs', 'loisirs', 'courses'])
   })
 })

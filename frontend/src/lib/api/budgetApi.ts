@@ -2,7 +2,9 @@ import { apiForm, apiRequest } from './http'
 import type {
   BudgetReport,
   Category,
+  CategoryGuess,
   CategoryPlanInput,
+  Classification,
   Expense,
   ExpenseInput,
   FlowDirection,
@@ -11,7 +13,6 @@ import type {
   MonthlyBudget,
   StatementImportLine,
   StatementPreview,
-  UnclassifiedGroup,
 } from './types'
 
 const base = (householdId: string) => `/households/${householdId}`
@@ -80,19 +81,49 @@ export function importStatement(
   return apiRequest('POST', `/households/${householdId}/statements/import`, { payerId, lines })
 }
 
-/** Dépenses importées restées en « Autre », par commerçant (le plus fréquent d'abord). */
-export function listUnclassified(householdId: string): Promise<UnclassifiedGroup[]> {
-  return apiRequest('GET', `${base(householdId)}/expenses/unclassified`)
+const classification = (householdId: string) => `${base(householdId)}/classification`
+
+/** Classement : à classer (avec la proposition de l'appli), règles apprises, derniers imports, suggestions. */
+export function getClassification(householdId: string): Promise<Classification> {
+  return apiRequest('GET', classification(householdId))
 }
 
-/** Classe toutes les dépenses du commerçant (catégorie choisie) ou le laisse en « Autre » (categoryId null). */
+/** Nombre de dépenses à classer (badge). */
+export function countToClassify(householdId: string): Promise<{ count: number }> {
+  return apiRequest('GET', `${classification(householdId)}/count`)
+}
+
+/** Catégorie proposée pour un libellé tapé à la main. */
+export function guessCategory(householdId: string, label: string): Promise<CategoryGuess> {
+  return apiRequest('GET', `${classification(householdId)}/guess?label=${encodeURIComponent(label)}`)
+}
+
+/** Classe toutes les dépenses à classer du commerçant (catégorie choisie) ou le laisse en « Autre » (null). */
 export function classifyMerchant(
   householdId: string,
   key: string,
   categoryId: string | null,
 ): Promise<{ reclassified: number }> {
   const body = categoryId ? { categoryId } : { keep: true }
-  return apiRequest('POST', `${base(householdId)}/expenses/unclassified/${encodeURIComponent(key)}`, body)
+  return apiRequest('POST', `${classification(householdId)}/merchants/${encodeURIComponent(key)}`, body)
+}
+
+/** Change la catégorie d'une règle apprise (imports suivants). */
+export function changeRule(householdId: string, key: string, categoryId: string): Promise<void> {
+  return apiRequest('PUT', `${classification(householdId)}/rules/${encodeURIComponent(key)}`, { categoryId })
+}
+
+/** Oublie une règle apprise. */
+export function deleteRule(householdId: string, key: string): Promise<void> {
+  return apiRequest('DELETE', `${classification(householdId)}/rules/${encodeURIComponent(key)}`)
+}
+
+/** Accepte une suggestion : crée (ou réutilise) la catégorie et y range les opérations de la famille. */
+export function applySuggestion(
+  householdId: string,
+  family: string,
+): Promise<{ categoryId: string; classified: number }> {
+  return apiRequest('POST', `${classification(householdId)}/suggestions/${encodeURIComponent(family)}`)
 }
 
 export function deleteExpense(householdId: string, expenseId: string): Promise<void> {

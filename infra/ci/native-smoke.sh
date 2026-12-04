@@ -134,7 +134,8 @@ import json, sys
 preview = json.load(open('$WORK/body'))
 lines = [dict(fingerprint=l['fingerprint'], date=l['date'], amountCents=l['amountCents'], label=l['label'],
               merchantKey=l['merchantKey'], decision=l['decision'], categoryId='$CATEGORY' if l['decision'] == 'IMPORT' else None,
-              newCategoryName=None, matchId=(l['match'] or {}).get('id')) for l in preview['lines']]
+              newCategoryName=None, matchId=(l['match'] or {}).get('id'), proposedCategoryId=l.get('categoryId'),
+              confidence=l.get('confidence')) for l in preview['lines']]
 print(json.dumps(dict(payerId='$ALICE_ID', lines=lines)))")
 call "$ALICE" POST "/households/$HOUSEHOLD/statements/import" 200 "$IMPORT_BODY"
 [ "$(body "['created']")" = "1" ] || fail "import : $(head -c 300 "$WORK/body")"
@@ -142,12 +143,18 @@ statement_preview
 [ "$(body "['alreadyImported']")" = "2" ] || fail "relevé réimporté : $(head -c 300 "$WORK/body")"
 call "$ALICE" GET "/households/$HOUSEHOLD/budget/$MONTH" 200
 [ "$(body "['totalCents']")" = "5801" ] || fail "total après import inattendu : $(head -c 400 "$WORK/body")"
-# Opérations à classer : liste par commerçant, reclassement d'un groupe, « laisser en Autre ».
-call "$ALICE" GET "/households/$HOUSEHOLD/expenses/unclassified" 200
-[ "$(body ".__class__.__name__")" = "list" ] || fail "opérations à classer : $(head -c 300 "$WORK/body")"
-call "$ALICE" POST "/households/$HOUSEHOLD/expenses/unclassified/cafe%20du%20coin" 200 "{\"categoryId\":\"$CATEGORY\"}"
+# Classement : vue (modèle local construit à la lecture), badge, proposition, commerçant, règles apprises.
+call "$ALICE" GET "/households/$HOUSEHOLD/classification" 200
+[ "$(body "['imports'][0]['proposed']")" = "1" ] || fail "bilan d'import absent : $(head -c 300 "$WORK/body")"
+[ "$(body "['rules'][0]['key']")" = "intermarche" ] || fail "règle apprise absente : $(head -c 300 "$WORK/body")"
+call "$ALICE" GET "/households/$HOUSEHOLD/classification/count" 200
+call "$ALICE" GET "/households/$HOUSEHOLD/classification/guess?label=Intermarch%C3%A9%20Venelles" 200
+[ "$(body "['confidence']")" = "LIKELY" ] || fail "proposition du modèle : $(head -c 300 "$WORK/body")"
+call "$ALICE" POST "/households/$HOUSEHOLD/classification/merchants/cafe%20du%20coin" 200 "{\"categoryId\":\"$CATEGORY\"}"
 [ "$(body "['reclassified']")" = "0" ] || fail "reclassement : $(head -c 300 "$WORK/body")"
-call "$ALICE" POST "/households/$HOUSEHOLD/expenses/unclassified/paypal" 200 '{"keep":true}'
+call "$ALICE" POST "/households/$HOUSEHOLD/classification/merchants/paypal" 200 '{"keep":true}'
+call "$ALICE" PUT "/households/$HOUSEHOLD/classification/rules/intermarche" 204 "{\"categoryId\":\"$CATEGORY\"}"
+call "$ALICE" DELETE "/households/$HOUSEHOLD/classification/rules/intermarche" 204
 
 echo "== Courses"
 eventually 10 call "$BOB" GET "/households/$HOUSEHOLD/shopping-lists" 200

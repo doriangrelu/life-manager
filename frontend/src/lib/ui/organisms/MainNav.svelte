@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { toClassifyCount } from '../../toClassify'
   import { incomeTracking } from '../../householdSettings'
+  import { badgeText } from '../atoms/badge'
   import { SPACES, sectionToOpen, spaceOf, visibleEntries, type Space } from '../../navigation'
   import { rememberedSpaceSection } from '../../preferences'
   import type { Section } from '../../route'
@@ -27,8 +29,12 @@
     {#each SPACES as space (space.id)}
       {@const Icon = space.icon}
       {@const current = activeSpace === space.id}
+      {@const badge = space.entries.some((e) => e.badge) && $toClassifyCount > 0}
       <button class:active={current} aria-current={current ? 'page' : undefined} onclick={() => openSpace(space)}>
-        <span class="icon"><Icon size={22} strokeWidth={current ? 2.4 : 2} /></span>
+        <span class="icon">
+          <Icon size={22} strokeWidth={current ? 2.4 : 2} />
+          {#if badge}<span class="dot" aria-label="{$toClassifyCount} à classer"></span>{/if}
+        </span>
         <span class="label">{space.label}</span>
       </button>
     {/each}
@@ -49,6 +55,9 @@
           <button class:active={current} aria-current={current ? 'page' : undefined} onclick={() => onselect(entry.section)}>
             <span class="icon"><Icon size={20} strokeWidth={current ? 2.4 : 2} /></span>
             <span class="label">{entry.label}</span>
+            {#if entry.badge && $toClassifyCount > 0}
+              <span class="count" aria-label="{$toClassifyCount} à classer">{badgeText($toClassifyCount)}</span>
+            {/if}
           </button>
         {/each}
       </div>
@@ -107,6 +116,34 @@
   button.active {
     color: var(--color-primary-text);
     font-weight: 800;
+  }
+  /* Point sur l'icône de l'espace : des opérations attendent d'être classées. */
+  .icon {
+    position: relative;
+  }
+  .dot {
+    position: absolute;
+    top: 2px;
+    right: 12px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    box-shadow: 0 0 0 2px var(--color-surface);
+  }
+  .count {
+    margin-left: auto;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 22px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
   .bar button.active .icon {
     background: var(--color-primary-soft);

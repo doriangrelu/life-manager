@@ -3,6 +3,7 @@ package io.github.doriangrelu.lifemanager.budget.application.service;
 import io.github.doriangrelu.lifemanager.budget.application.port.in.result.ImportCandidate;
 import io.github.doriangrelu.lifemanager.budget.application.port.in.result.PreviewLine;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.BankLine;
+import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryGuess;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.OperationKind;
 
 import java.time.temporal.ChronoUnit;
@@ -15,29 +16,15 @@ import java.util.UUID;
 /**
  * Décision proposée pour une opération du relevé, dans cet ordre : ignorée (virement entre les comptes du titulaire,
  * épargne, retrait), déjà dans le budget (même montant à 4 jours près), rentrée récurrente à confirmer (7 jours et
- * 25 % près), sinon à importer avec la catégorie apprise. Une dépense ou rentrée n'est rapprochée qu'une fois.
+ * 25 % près), sinon à importer avec la catégorie proposée. Une dépense ou rentrée n'est rapprochée qu'une fois.
  *
  * @param holderWords mots du nom du titulaire du compte (repérage des virements internes)
  * @param candidates  dépenses et rentrées encore libres (la liste est consommée au fil des rapprochements)
- * @param expenseRules catégorie apprise par clé de marchand (dépenses)
- * @param incomeRules  catégorie apprise par clé de marchand (rentrées)
- * @param expenseSeeds règles de départ : mot du marchand → catégorie (seulement si rien n'a été appris)
+ * @param expenses    proposeur de catégories des dépenses (règle, modèle, règles de départ)
+ * @param incomeRules catégorie apprise par clé de marchand (rentrées)
  */
 public record ImportProposals(List<String> holderWords, List<ImportCandidate> candidates,
-                              Map<String, UUID> expenseRules, Map<String, UUID> incomeRules,
-                              Map<String, UUID> expenseSeeds) {
-
-    /** Règles de départ : mot cherché dans la clé du marchand → nom de catégorie par défaut. */
-    public static final Map<String, String> SEED_WORDS = Map.ofEntries(
-            Map.entry("intermarche", "Courses"), Map.entry("carrefour", "Courses"), Map.entry("lidl", "Courses"),
-            Map.entry("leclerc", "Courses"), Map.entry("auchan", "Courses"), Map.entry("picard", "Courses"),
-            Map.entry("franprix", "Courses"), Map.entry("monoprix", "Courses"), Map.entry("aldi", "Courses"),
-            Map.entry("orange", "Abonnements"), Map.entry("spotify", "Abonnements"),
-            Map.entry("netflix", "Abonnements"), Map.entry("deezer", "Abonnements"),
-            Map.entry("bouygues", "Abonnements"), Map.entry("sfr", "Abonnements"),
-            Map.entry("esso", "Transport"), Map.entry("totalenergies", "Transport"), Map.entry("autoroutes", "Transport"),
-            Map.entry("pharmacie", "Santé"), Map.entry("restaurant", "Restaurants"), Map.entry("pizza", "Restaurants"),
-            Map.entry("sushi", "Restaurants"), Map.entry("burger", "Restaurants"), Map.entry("brasserie", "Restaurants"));
+                              HouseholdGuesser expenses, Map<String, UUID> incomeRules) {
 
     private static final int EXACT_DAYS = 4;
     private static final int RECURRING_DAYS = 7;
@@ -98,26 +85,19 @@ public record ImportProposals(List<String> holderWords, List<ImportCandidate> ca
                 + Math.abs(ChronoUnit.DAYS.between(candidate.day(), line.date()));
     }
 
-    private UUID category(BankLine line) {
+    private CategoryGuess category(BankLine line) {
         if (line.isCredit()) {
-            return incomeRules.get(line.merchantKey());
+            var rule = incomeRules.get(line.merchantKey());
+            return rule == null ? CategoryGuess.NONE : CategoryGuess.rule(rule);
         }
-        var learned = expenseRules.get(line.merchantKey());
-        if (learned != null) {
-            return learned;
-        }
-        var words = List.of(line.merchantKey().split(" "));
-        return expenseSeeds.entrySet().stream()
-                .filter(seed -> words.contains(seed.getKey()))
-                .map(Map.Entry::getValue)
-                .findFirst()
-                .orElse(null);
+        return expenses.guess(line.merchantKey(), line.label());
     }
 
-    private static PreviewLine build(BankLine line, String decision, String reason, UUID categoryId,
+    private static PreviewLine build(BankLine line, String decision, String reason, CategoryGuess guess,
                                      ImportCandidate match) {
-        var refund = line.kind() == OperationKind.REFUND && categoryId == null && "IMPORT".equals(decision);
+        var proposal = guess == null ? CategoryGuess.NONE : guess;
+        var refund = line.kind() == OperationKind.REFUND && proposal.categoryId() == null && "IMPORT".equals(decision);
         return new PreviewLine(line.fingerprint(), line.date(), line.amountCents(), line.kind().name(), line.label(),
-                line.merchantKey(), decision, reason, categoryId, refund ? REFUND_CATEGORY : null, match);
+                line.merchantKey(), decision, reason, refund ? REFUND_CATEGORY : null, match, proposal);
     }
 }

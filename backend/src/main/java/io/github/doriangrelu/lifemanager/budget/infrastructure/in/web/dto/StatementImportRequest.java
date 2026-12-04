@@ -28,7 +28,9 @@ public record StatementImportRequest(@NotNull UUID payerId, @NotNull @Size(max =
     }
 
     /**
-     * @param decision IMPORT, IGNORE, MATCH ou LINK_RECURRING
+     * @param decision           IMPORT, IGNORE, MATCH ou LINK_RECURRING
+     * @param proposedCategoryId catégorie que l'appli proposait (bilan de l'import), ou {@code null}
+     * @param confidence         niveau de cette proposition, ou {@code null}
      */
     @Serdeable
     public record Line(@NotBlank @Size(max = 120) String fingerprint,
@@ -39,11 +41,13 @@ public record StatementImportRequest(@NotNull UUID payerId, @NotNull @Size(max =
                        @NotBlank @Pattern(regexp = "IMPORT|IGNORE|MATCH|LINK_RECURRING") String decision,
                        @Nullable UUID categoryId,
                        @Nullable @Size(max = 40) String newCategoryName,
-                       @Nullable UUID matchId) {
+                       @Nullable UUID matchId,
+                       @Nullable UUID proposedCategoryId,
+                       @Nullable @Pattern(regexp = "SURE|LIKELY|CHECK|NONE") String confidence) {
 
         ImportLineInput toInput() {
             return new ImportLineInput(fingerprint, date, amountCents, label, merchantKey, decision, categoryId,
-                    newCategoryName, matchId);
+                    newCategoryName, matchId, proposedCategoryId, confidence);
         }
     }
 }

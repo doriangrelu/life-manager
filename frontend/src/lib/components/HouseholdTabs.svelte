@@ -2,6 +2,8 @@
   import { onMount } from 'svelte'
   import { getHousehold } from '../api/householdApi'
   import type { UserProfile } from '../api/types'
+  import { refreshToClassify, toClassifyCount } from '../toClassify'
+  import ClassificationView from './classification/ClassificationView.svelte'
   import { incomeTracking } from '../householdSettings'
   import { rise } from '../motion'
   import { spaceOf } from '../navigation'
@@ -41,9 +43,11 @@
   const section = $derived($route.section)
 
   // Chaque écran s'ouvre en haut, et devient le dernier consulté de son espace.
+  // Le badge « à classer » est relu à chaque changement d'écran.
   $effect(() => {
     rememberSpaceSection(spaceOf(section).id, section)
     scrollToTop()
+    refreshToClassify(householdId)
   })
 
   const open = (next: Section) => navigate({ section: next })
@@ -52,6 +56,7 @@
   let settingsLoaded = $state(false)
   onMount(async () => {
     incomeTracking.set(null)
+    toClassifyCount.set(0)
     try {
       incomeTracking.set((await getHousehold(householdId)).incomeTracking)
     } finally {
@@ -82,6 +87,8 @@
       {#if $incomeTracking}
         <ReportView {householdId} />
       {/if}
+    {:else if section === 'classification'}
+      <ClassificationView {householdId} />
     {:else if section === 'shopping'}
       <ShoppingView {householdId} />
     {:else if section === 'vehicles'}

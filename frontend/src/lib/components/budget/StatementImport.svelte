@@ -4,17 +4,21 @@
   import { importStatement, previewStatement } from '../../api/budgetApi'
   import { confirmOccurrence, forecast } from '../../api/billsApi'
   import type { Category, Member } from '../../api/types'
+  import { confidenceLabel, guessReason } from '../../classification'
   import { payerOptions } from '../../members'
   import { formatCents } from '../../money'
   import { monthLabel } from '../../month'
   import {
+    applyToMerchant,
     filterOf,
     initialRows,
+    isDoubtful,
     months,
     occurrencesToConfirm,
     openIncomeOccurrences,
     pendingQuestions,
     reasonText,
+    sameMerchantRows,
     toImportLine,
     type Filter,
     type Row,
@@ -60,8 +64,11 @@
     todo: visible.filter((r) => filterOf(r) === 'todo').length,
     matched: visible.filter((r) => filterOf(r) === 'matched').length,
     ignored: visible.filter((r) => filterOf(r) === 'ignored').length,
+    check: visible.filter(isDoubtful).length,
   })
-  const shown = $derived(visible.filter((r) => filterOf(r) === filter))
+  const shown = $derived(visible.filter((r) => (filter === 'check' ? isDoubtful(r) : filterOf(r) === filter)))
+  // Proposition « même catégorie pour les autres lignes du commerçant », affichée sous la ligne modifiée.
+  let offer = $state<{ fingerprint: string; count: number } | null>(null)
   const pending = $derived(pendingQuestions(rows))
   const toCreate = $derived(visible.filter((r) => (r.question ? r.answer === false && r.selected : r.selected)).length)
   const activeExpense = $derived(categories.filter((c) => !c.archived))
@@ -137,6 +144,24 @@
   function setCategory(row: Row, value: string) {
     row.categoryId = value || null
     row.newCategoryName = value ? null : row.newCategoryName
+    const count = sameMerchantRows(rows, row).length
+    offer = count > 0 ? { fingerprint: row.line.fingerprint, count } : null
+  }
+
+  function applyOffer(row: Row) {
+    applyToMerchant(rows, row)
+    offer = null
+  }
+
+  // Niveau et explication de la catégorie proposée, tant que la ligne la garde.
+  function proposalText(row: Row): { level: string; reason: string | null; check: boolean } | null {
+    const { line } = row
+    const level = confidenceLabel(line.confidence)
+    if (!level || !line.guess || row.categoryId !== line.categoryId) {
+      return null
+    }
+    const name = displayName(categories.find((c) => c.id === line.categoryId)?.name ?? '')
+    return { level, reason: guessReason(line.guess, name), check: line.confidence === 'CHECK' }
   }
 
   const questionText = (row: Row) =>
@@ -181,6 +206,9 @@
       </p>
       <div class="filters" role="group" aria-label="Afficher">
         <button class="chip" class:on={filter === 'todo'} onclick={() => (filter = 'todo')}>À valider ({counts.todo})</button>
+        {#if counts.check > 0 || filter === 'check'}
+          <button class="chip" class:on={filter === 'check'} onclick={() => (filter = 'check')}>À vérifier ({counts.check})</button>
+        {/if}
         <button class="chip" class:on={filter === 'matched'} onclick={() => (filter = 'matched')}>Déjà là ({counts.matched})</button>
         <button class="chip" class:on={filter === 'ignored'} onclick={() => (filter = 'ignored')}>Ignorées ({counts.ignored})</button>
       </div>
@@ -233,6 +261,22 @@
                     <option value={category.id}>{displayName(category.name)}</option>
                   {/each}
                 </select>
+                {@const proposal = credit ? null : proposalText(row)}
+                {#if proposal}
+                  <p class="proposal">
+                    <span class="level" class:check={proposal.check}>{proposal.level}</span>
+                    {#if proposal.reason}<span class="muted small">{proposal.reason}</span>{/if}
+                  </p>
+                {/if}
+                {#if offer && offer.fingerprint === row.line.fingerprint}
+                  <div class="offer" role="group" aria-label="Même catégorie pour ce commerçant">
+                    <p>Même catégorie pour {offer.count === 1 ? "l'autre opération" : `les ${offer.count} autres opérations`} {row.line.label} ?</p>
+                    <div class="answers">
+                      <button class="soft on" onclick={() => applyOffer(row)}>Oui, toutes</button>
+                      <button class="soft" onclick={() => (offer = null)}>Non, celle-ci seulement</button>
+                    </div>
+                  </div>
+                {/if}
               {/if}
             </li>
           {/each}
@@ -448,6 +492,37 @@
   }
   .empty {
     text-align: center;
+  }
+  .proposal {
+    margin: -4px 0 0;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .level {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
+  .level.check {
+    background: var(--color-warning-soft);
+    color: color-mix(in srgb, var(--color-warning) 65%, var(--color-text));
+  }
+  .offer {
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
+  }
+  .offer p {
+    margin: 0 0 8px;
+    font-weight: 700;
+    font-size: 0.9rem;
   }
 
   @media (min-width: 900px) {

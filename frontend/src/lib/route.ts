@@ -1,10 +1,19 @@
 // Écran affiché, écrit dans l'adresse après « # » : F5 et Précédent / Suivant le retrouvent.
-// Exemples : #/budget, #/budget/2026-10, #/charges/<id>, #/bilan, #/courses, #/vehicules/<id>, #/foyer.
+// Exemples : #/budget, #/budget/2026-10, #/charges/<id>, #/bilan, #/classement, #/courses, #/vehicules/<id>, #/foyer.
 
 import { writable, type Readable } from 'svelte/store'
 import { legalPageOf } from './legal'
 
-export type Section = 'budget' | 'charges' | 'report' | 'shopping' | 'vehicles' | 'reminders' | 'projects' | 'household'
+export type Section =
+  | 'budget'
+  | 'charges'
+  | 'report'
+  | 'classification'
+  | 'shopping'
+  | 'vehicles'
+  | 'reminders'
+  | 'projects'
+  | 'household'
 
 /** Écran : la section, et pour Budget le mois consulté, pour Charges, Véhicules et Projets la fiche ouverte. */
 export interface Route {
@@ -20,6 +29,7 @@ const SLUGS: Record<Section, string> = {
   budget: 'budget',
   charges: 'charges',
   report: 'bilan',
+  classification: 'classement',
   shopping: 'courses',
   vehicles: 'vehicules',
   reminders: 'rappels',

@@ -23,18 +23,22 @@ public record StatementPreviewResponse(List<Line> lines, int alreadyImported) {
     }
 
     /**
-     * @param decision IMPORT, IGNORE, MATCH (déjà dans le budget) ou CONFIRM (rentrée récurrente à confirmer)
-     * @param reason   INTERNAL_TRANSFER, SAVING ou WITHDRAWAL pour une ligne ignorée
+     * @param decision   IMPORT, IGNORE, MATCH (déjà dans le budget) ou CONFIRM (rentrée récurrente à confirmer)
+     * @param reason     INTERNAL_TRANSFER, SAVING ou WITHDRAWAL pour une ligne ignorée
+     * @param confidence niveau de la catégorie proposée : SURE, LIKELY, CHECK ou NONE
+     * @param guess      explication de la proposition du modèle, ou {@code null}
      */
     @Serdeable
     public record Line(String fingerprint, LocalDate date, long amountCents, String kind, String label,
                        String merchantKey, String decision, @Nullable String reason, @Nullable UUID categoryId,
-                       @Nullable String newCategoryName, @Nullable Match match) {
+                       @Nullable String newCategoryName, @Nullable Match match, String confidence,
+                       @Nullable GuessResponse guess) {
 
         static Line from(PreviewLine line) {
             return new Line(line.fingerprint(), line.date(), line.amountCents(), line.kind(), line.label(),
                     line.merchantKey(), line.decision(), line.reason(), line.categoryId(), line.newCategoryName(),
-                    line.match() == null ? null : Match.from(line.match()));
+                    line.match() == null ? null : Match.from(line.match()), line.guess().confidence().name(),
+                    GuessResponse.explaining(line.guess()));
         }
     }
 

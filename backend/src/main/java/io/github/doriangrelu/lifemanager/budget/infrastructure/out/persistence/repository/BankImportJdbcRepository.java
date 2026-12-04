@@ -2,7 +2,6 @@ package io.github.doriangrelu.lifemanager.budget.infrastructure.out.persistence.
 
 import io.github.doriangrelu.lifemanager.budget.infrastructure.out.persistence.entity.CategoryRuleEntity;
 import io.github.doriangrelu.lifemanager.budget.infrastructure.out.persistence.projection.ImportCandidateRow;
-import io.github.doriangrelu.lifemanager.budget.infrastructure.out.persistence.projection.ImportedExpenseRow;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.data.annotation.Query;
 import io.micronaut.data.annotation.Repository;
@@ -31,15 +30,6 @@ public interface BankImportJdbcRepository extends GenericRepository<CategoryRule
             ON CONFLICT (household_id, fingerprint) DO NOTHING""")
     long insertIfAbsent(UUID householdId, String fingerprint, @Nullable String merchantKey, LocalDate operatedOn,
                         Instant recordedAt);
-
-    /** Dépenses importées (opération au statut IMPORTED) encore classées dans la catégorie donnée. */
-    @Query("""
-            SELECT e.id AS expense_id, b.merchant_key, e.label, e.amount_cents, e.spent_on AS day
-            FROM bank_operation b JOIN expense e ON e.id = b.expense_id
-            WHERE b.household_id = :householdId AND b.status = 'IMPORTED' AND e.household_id = :householdId
-              AND e.category_id = :categoryId
-            ORDER BY e.spent_on DESC""")
-    List<ImportedExpenseRow> findImportedExpenses(UUID householdId, UUID categoryId);
 
     @Query("""
             UPDATE bank_operation SET status = :status, expense_id = :expenseId, income_id = :incomeId

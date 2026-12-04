@@ -3,41 +3,38 @@ package io.github.doriangrelu.lifemanager.budget.application.usecase;
 import io.github.doriangrelu.lifemanager.budget.application.port.in.ImportStatement;
 import io.github.doriangrelu.lifemanager.budget.application.port.in.command.ImportLineInput;
 import io.github.doriangrelu.lifemanager.budget.application.port.in.command.ImportStatementCommand;
-import io.github.doriangrelu.lifemanager.budget.application.port.out.BankImports;
 import io.github.doriangrelu.lifemanager.budget.application.port.out.BankImports.Settlement;
 import io.github.doriangrelu.lifemanager.budget.application.port.out.HouseholdMembers;
 import io.github.doriangrelu.lifemanager.budget.application.service.BudgetAccess;
+import io.github.doriangrelu.lifemanager.budget.application.service.ImportJournal;
 import io.github.doriangrelu.lifemanager.budget.application.service.ImportedLineRecorder;
-import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryKind;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.HouseholdId;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.MemberId;
 import io.github.doriangrelu.lifemanager.kernel.domain.exception.InvalidValueException;
 import io.micronaut.transaction.annotation.Transactional;
 import jakarta.inject.Singleton;
 
-import java.time.Clock;
+import java.util.ArrayList;
 
 /**
  * Applique les décisions du membre sur un relevé, en une transaction. Chaque opération est réservée par son
  * empreinte avant tout : déjà enregistrée (import précédent, double envoi), elle ne crée rien.
- * Les catégories choisies sont retenues pour les imports suivants.
+ * Les catégories choisies sont retenues pour les imports suivants, et le bilan des propositions est gardé.
  */
 @Singleton
 class ImportStatementUseCase implements ImportStatement {
 
     private final BudgetAccess access;
     private final HouseholdMembers members;
-    private final BankImports imports;
     private final ImportedLineRecorder recorder;
-    private final Clock clock;
+    private final ImportJournal journal;
 
-    ImportStatementUseCase(BudgetAccess access, HouseholdMembers members, BankImports imports,
-                           ImportedLineRecorder recorder, Clock clock) {
+    ImportStatementUseCase(BudgetAccess access, HouseholdMembers members, ImportedLineRecorder recorder,
+                           ImportJournal journal) {
         this.access = access;
         this.members = members;
-        this.imports = imports;
         this.recorder = recorder;
-        this.clock = clock;
+        this.journal = journal;
     }
 
     @Override
@@ -49,32 +46,26 @@ class ImportStatementUseCase implements ImportStatement {
             throw new InvalidValueException("Le titulaire du compte doit être membre du foyer");
         }
         int created = 0;
+        var imported = new ArrayList<ImportLineInput>();
         for (var line : command.lines()) {
-            if (imports.claim(household, line.fingerprint(), line.merchantKey(), line.date(), clock.instant())) {
+            if (journal.claim(household, line)) {
                 var settlement = apply(household, holder, line);
-                imports.settle(household, line.fingerprint(), settlement);
+                journal.settle(household, line, settlement);
+                imported.add(line);
                 created += "IMPORTED".equals(settlement.status()) ? 1 : 0;
             }
         }
+        journal.recordFeedback(household, imported);
         return created;
     }
 
     private Settlement apply(HouseholdId household, MemberId holder, ImportLineInput line) {
         return switch (line.decision()) {
-            case "IMPORT" -> learn(household, line, recorder.create(household, holder, line));
+            case "IMPORT" -> recorder.create(household, holder, line);
             case "MATCH" -> recorder.match(household, line);
             case "LINK_RECURRING", "IGNORE" -> new Settlement("LINK_RECURRING".equals(line.decision())
                     ? "MATCHED" : "IGNORED", null, null);
             default -> throw new InvalidValueException("Décision inconnue : " + line.decision());
         };
-    }
-
-    // La catégorie choisie devient la règle du marchand (seulement une catégorie existante).
-    private Settlement learn(HouseholdId household, ImportLineInput line, Settlement settlement) {
-        if (line.categoryId() != null) {
-            var kind = line.amountCents() > 0 ? CategoryKind.INCOME : CategoryKind.EXPENSE;
-            imports.learn(household, kind, line.merchantKey(), line.categoryId());
-        }
-        return settlement;
     }
 }

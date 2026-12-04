@@ -8,7 +8,6 @@
     deleteExpense,
     deleteIncome,
     listCategories,
-    listUnclassified,
     monthlyBudget,
     setCategoryPlan,
   } from '../../api/budgetApi'
@@ -24,11 +23,11 @@
     Member,
     MonthlyBudget,
     Project,
-    UnclassifiedGroup,
     UserProfile,
   } from '../../api/types'
   import { displayName } from '../../text'
   import { incomeTracking } from '../../householdSettings'
+  import { refreshToClassify, toClassifyCount } from '../../toClassify'
   import { memberName as nameOf, receiverName as receiverOf } from '../../members'
   import { formatCents } from '../../money'
   import { currentMonth, monthLabel, shiftMonth } from '../../month'
@@ -49,7 +48,6 @@
   import MonthHero from './MonthHero.svelte'
   import PlanDialog from './PlanDialog.svelte'
   import StatementImport from './StatementImport.svelte'
-  import UnclassifiedView from './UnclassifiedView.svelte'
 
   // Onglet Budget : la vue du mois, d'où l'on saisit, corrige ou supprime des dépenses.
   let { householdId, profile }: { householdId: string; profile: UserProfile } = $props()
@@ -194,17 +192,8 @@
   let importing = $state(false)
   let importNotice = $state<string | null>(null)
 
-  // Opérations importées restées en « Autre », par commerçant : lien « N opérations à classer ».
-  let unclassified = $state<UnclassifiedGroup[]>([])
-  let classifying = $state(false)
-  const toClassify = $derived(unclassified.reduce((sum, g) => sum + g.count, 0))
-  // Sans cette liste (erreur), le Budget reste utilisable : le lien n'apparaît simplement pas.
-  async function loadUnclassified() {
-    unclassified = await listUnclassified(householdId).catch(() => [])
-  }
-  onMount(() => {
-    loadUnclassified()
-  })
+  // Opérations à classer (badge du sous-onglet « Classement ») : lien « N opérations à classer ».
+  const toClassify = $derived($toClassifyCount)
 
   // Après une saisie : le mois, et les catégories (une précision sous « Autre » a pu en créer une).
   async function reloadAfterSave() {
@@ -212,7 +201,7 @@
       listCategories(householdId),
       $incomeTracking ? listCategories(householdId, 'INCOME') : Promise.resolve(incomeCategories),
       loadMonth(),
-      loadUnclassified(),
+      refreshToClassify(householdId),
     ])
     categories = loadedCategories
     incomeCategories = loadedIncomeCategories
@@ -316,7 +305,7 @@
       <CategoryBreakdown {budget} {progress} {memberName} onmanage={() => (managingCategories = true)} onplan={openPlan} />
     {/if}
     {#if toClassify > 0}
-      <button class="soft to-classify" transition:scale={{ duration: ms(150), start: 0.9 }} onclick={() => (classifying = true)}>
+      <button class="soft to-classify" transition:scale={{ duration: ms(150), start: 0.9 }} onclick={() => navigate({ section: 'classification' })}>
         <Tags size={16} strokeWidth={2.4} />
         {toClassify} opération{toClassify > 1 ? 's' : ''} à classer
       </button>
@@ -363,16 +352,6 @@
       run(reloadAfterSave)
     }}
     onclose={() => (importing = false)}
-  />
-{/if}
-
-{#if classifying}
-  <UnclassifiedView
-    {householdId}
-    groups={unclassified}
-    {categories}
-    ondone={() => run(reloadAfterSave)}
-    onclose={() => (classifying = false)}
   />
 {/if}
 

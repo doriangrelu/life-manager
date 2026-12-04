@@ -2,6 +2,7 @@ package io.github.doriangrelu.lifemanager.budget.application.service;
 
 import io.github.doriangrelu.lifemanager.budget.application.port.in.result.ImportCandidate;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.BankLine;
+import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryModel;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.OperationKind;
 import org.junit.jupiter.api.Test;
 
@@ -62,8 +63,9 @@ class ImportProposalsTest {
     }
 
     private static ImportProposals proposals(List<ImportCandidate> candidates) {
-        return new ImportProposals(ImportProposals.words("Jean Testeur"), new ArrayList<>(candidates), Map.of(),
-                Map.of(), Map.of("intermarche", COURSES));
+        var expenses = new HouseholdGuesser(Map.of(), CategoryModel.train(List.of()), Map.of("intermarche", COURSES));
+        return new ImportProposals(ImportProposals.words("Jean Testeur"), new ArrayList<>(candidates), expenses,
+                Map.of());
     }
 
     private static BankLine line(OperationKind kind, long cents, String raw) {

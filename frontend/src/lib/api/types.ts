@@ -298,16 +298,67 @@ export interface StatementLine {
   categoryId: string | null
   newCategoryName: string | null
   match: StatementMatch | null
+  /** Niveau de la catégorie proposée. */
+  confidence: Confidence
+  /** Explication de la proposition, ou null si rien n'est proposé. */
+  guess: CategoryGuess | null
 }
 
-/** Commerçant dont des dépenses importées sont restées en « Autre ». */
-export interface UnclassifiedGroup {
+/** SURE : règle apprise ; LIKELY : probable ; CHECK : à vérifier ; NONE : à classer. */
+export type Confidence = 'SURE' | 'LIKELY' | 'CHECK' | 'NONE'
+
+/** Catégorie proposée par l'appli (règle du commerçant, petit modèle local ou règle de départ). */
+export interface CategoryGuess {
+  categoryId: string | null
+  confidence: Confidence
+  /** Confiance en pour cent entier. */
+  percent: number
+  /** Mot qui a le plus pesé, ou null (règle exacte). */
+  word: string | null
+  /** Dépenses de la catégorie qui contiennent ce mot (0 pour une règle de départ). */
+  examples: number
+}
+
+/** Commerçant à classer : dépenses en « Autre », ou importées avec une proposition à vérifier. */
+export interface ClassificationGroup {
   key: string
   /** Libellé de sa dernière dépense, ou null. */
   label: string | null
   count: number
   totalCents: number
   lastDay: string
+  /** Vrai s'il s'agit de confirmer la catégorie actuelle (proposition à vérifier d'un import). */
+  toReview: boolean
+  /** Catégorie actuelle de sa dernière dépense. */
+  categoryId: string
+  guess: CategoryGuess
+}
+
+export interface LearnedRule {
+  key: string
+  categoryId: string
+}
+
+export interface ImportFeedback {
+  importedAt: string
+  proposed: number
+  accepted: number
+  percent: number
+}
+
+export interface CategorySuggestion {
+  family: string
+  /** Catégorie du foyer qui porte déjà ce nom, ou null (à créer). */
+  existingCategoryId: string | null
+  count: number
+  merchants: string[]
+}
+
+export interface Classification {
+  groups: ClassificationGroup[]
+  rules: LearnedRule[]
+  imports: ImportFeedback[]
+  suggestions: CategorySuggestion[]
 }
 
 export interface StatementPreview {
@@ -325,6 +376,9 @@ export interface StatementImportLine {
   categoryId: string | null
   newCategoryName: string | null
   matchId: string | null
+  /** Ce que l'appli proposait (bilan de l'import). */
+  proposedCategoryId: string | null
+  confidence: Confidence
 }
 
 /** Fichier joint à une opération du carnet ; mediaType est le type vérifié par le serveur. */

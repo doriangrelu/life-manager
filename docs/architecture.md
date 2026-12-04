@@ -18,7 +18,8 @@ Un domaine = un package de premier niveau, avec son propre schéma de base.
 | Identité | `identity` | Profil utilisateur local, rattaché au compte Keycloak |
 | Foyer | `household` | Foyers, membres, invitations, réglages (suivi des rentrées) |
 | Budget | `budget` | Dépenses et rentrées, catégories (sens dépense ou rentrée), vue mensuelle, bilan par période |
-| Budget : import de relevés | `budget` | Lecture OFX / CSV de la banque en mémoire (`infrastructure/out/statement`), propositions (ignorée, rapprochée, rentrée récurrente à confirmer, catégorie apprise), tables `bank_operation` (empreintes, idempotence) et `category_rule` |
+| Budget : import de relevés | `budget` | Lecture OFX / CSV de la banque en mémoire (`infrastructure/out/statement`), propositions (ignorée, rapprochée, rentrée récurrente à confirmer, catégorie apprise), tables `bank_operation` (empreintes, idempotence, marque `to_review`), `category_rule` et `import_feedback` (taux de réussite) |
+| Budget : classement | `budget` | Petit modèle local `CategoryModel` (bayésien naïf sur les mots du libellé, refait à chaque demande à partir des dépenses classées, confiance en pour cent entier) ; `CategoryGuesser` : règle du commerçant > modèle confiant > règles de départ > modèle hésitant ; dictionnaire de familles `CategoryFamilies` pour suggérer des catégories ; routes `/classification` |
 | Véhicule | `vehicle` | Fiches véhicules, échéances (CT, révision), kilométrage, pièces d'usure, carnet d'entretien (coût envoyé au budget par `MaintenanceExpenseSentV1` / `MaintenanceExpenseWithdrawnV1`) |
 | Courses | `shopping` | Liste de courses partagée par foyer |
 | Rappels | `reminder` | Copie des échéances (véhicules, charges) et rappels à afficher ou notifier |

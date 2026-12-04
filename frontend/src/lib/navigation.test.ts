@@ -22,8 +22,13 @@ describe('navigation par espaces', () => {
   })
 
   it('cache le Bilan quand le foyer ne suit pas ses rentrées', () => {
-    expect(visibleEntries(space('money'), false).map((e) => e.section)).toEqual(['budget', 'charges'])
-    expect(visibleEntries(space('money'), true).map((e) => e.section)).toEqual(['budget', 'charges', 'report'])
+    expect(visibleEntries(space('money'), false).map((e) => e.section)).toEqual(['budget', 'charges', 'classification'])
+    expect(visibleEntries(space('money'), true).map((e) => e.section)).toEqual([
+      'budget',
+      'charges',
+      'report',
+      'classification',
+    ])
     expect(sectionToOpen(space('money'), 'shopping', 'report', false)).toBe('budget')
   })
 

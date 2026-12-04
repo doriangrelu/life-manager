@@ -1,8 +1,10 @@
 <script lang="ts">
   import { displayName } from '../../text'
-  import { Trash2 } from '@lucide/svelte'
+  import { Sparkles, Trash2 } from '@lucide/svelte'
   import { tick, untrack } from 'svelte'
-  import { correctExpense, recordExpense } from '../../api/budgetApi'
+  import { scale } from 'svelte/transition'
+  import { ms } from '../../motion'
+  import { correctExpense, guessCategory, recordExpense } from '../../api/budgetApi'
   import type { Category, Expense, ExpenseInput, Member, Project } from '../../api/types'
   import { isOther } from '../../categories'
   import { beneficiaryOptions, payerOptions } from '../../members'
@@ -42,6 +44,9 @@
     ondelete: (expense: Expense) => void
   } = $props()
 
+  const GUESS_MIN_LETTERS = 3
+  const GUESS_DELAY_MS = 400
+
   // Le formulaire part d'une copie des valeurs reçues à l'ouverture, puis vit sa vie.
   const initial = untrack(() => ({ expense, currentUserId }))
 
@@ -78,6 +83,34 @@
   )
   const payers = $derived(payerOptions(members))
   const beneficiaries = $derived(beneficiaryOptions(members))
+
+  // Nouvelle dépense : d'après le libellé tapé, l'appli propose une catégorie (règle du commerçant ou petit modèle
+  // du foyer), seulement si elle est sûre ou probable. Jamais imposée : un toucher sur la pastille la choisit.
+  let suggestion = $state<{ id: string; name: string } | null>(null)
+  let guessRound = 0
+  $effect(() => {
+    const text = label.trim()
+    suggestion = null
+    if (initial.expense || text.length < GUESS_MIN_LETTERS) {
+      return
+    }
+    const current = ++guessRound
+    const timer = setTimeout(() => guess(text, current), GUESS_DELAY_MS)
+    return () => clearTimeout(timer)
+  })
+
+  async function guess(text: string, current: number) {
+    try {
+      const proposal = await guessCategory(householdId, text)
+      const confident = proposal.confidence === 'SURE' || proposal.confidence === 'LIKELY'
+      const found = confident ? choices.find((c) => c.id === proposal.categoryId && !c.archived) : undefined
+      if (current === guessRound) {
+        suggestion = found && !isOther(found.name) ? { id: found.id, name: displayName(found.name) } : null
+      }
+    } catch {
+      // Sans proposition, la saisie continue normalement.
+    }
+  }
 
   // Sous « Autre », une précision remplace la catégorie choisie par une catégorie de ce nom.
   function input(amountCents: number): ExpenseInput {
@@ -201,6 +234,13 @@
     </label>
   </div>
 
+  {#if suggestion && suggestion.id !== categoryId}
+    {@const proposed = suggestion}
+    <button type="button" class="suggestion" transition:scale={{ duration: ms(150), start: 0.9 }} onclick={() => (categoryId = proposed.id)}>
+      <Sparkles size={16} strokeWidth={2.4} /> Proposé : {proposed.name}
+    </button>
+  {/if}
+
   {#if projectChoices.length > 0}
     <Field
       label="Projet (facultatif)"
@@ -260,6 +300,19 @@
   }
   .precision {
     margin-top: 12px;
+  }
+  /* Catégorie proposée d'après le libellé : une pastille, jamais un choix imposé. */
+  .suggestion {
+    justify-self: start;
+    min-height: 40px;
+    padding: 0 14px;
+    gap: 8px;
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
+    font-size: 0.9rem;
+    font-weight: 700;
+    box-shadow: none;
   }
   .precision input {
     border: 2px solid var(--color-primary);

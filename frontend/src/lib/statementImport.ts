@@ -19,7 +19,7 @@ export interface Row {
   hidden: boolean
 }
 
-export type Filter = 'todo' | 'matched' | 'ignored'
+export type Filter = 'todo' | 'check' | 'matched' | 'ignored'
 
 const RECURRING_DAYS = 7
 const RECURRING_GAP = 0.25
@@ -82,6 +82,36 @@ export function filterOf(row: Row): Filter {
   return row.line.decision === 'MATCH' ? 'matched' : 'ignored'
 }
 
+/** Dépense à importer dont la catégorie proposée « à vérifier » n'a pas été touchée. */
+export function isDoubtful(row: Row): boolean {
+  const { line } = row
+  return !row.hidden && row.selected && line.amountCents < 0 && line.confidence === 'CHECK' && row.categoryId === line.categoryId
+}
+
+/** Autres lignes à importer du même commerçant (même sens) qui n'ont pas la catégorie de cette ligne. */
+export function sameMerchantRows(rows: Row[], row: Row): Row[] {
+  const credit = row.line.amountCents > 0
+  return rows.filter(
+    (other) =>
+      other !== row &&
+      !other.hidden &&
+      other.selected &&
+      other.line.merchantKey === row.line.merchantKey &&
+      other.line.amountCents > 0 === credit &&
+      (other.categoryId !== row.categoryId || other.newCategoryName !== row.newCategoryName),
+  )
+}
+
+/** Donne la catégorie de cette ligne aux autres lignes du même commerçant ; renvoie leur nombre. */
+export function applyToMerchant(rows: Row[], row: Row): number {
+  const others = sameMerchantRows(rows, row)
+  for (const other of others) {
+    other.categoryId = row.categoryId
+    other.newCategoryName = row.newCategoryName
+  }
+  return others.length
+}
+
 /** Questions encore sans réponse : elles bloquent l'import. */
 export function pendingQuestions(rows: Row[]): number {
   return rows.filter((r) => !r.hidden && r.question && r.answer === null).length
@@ -102,6 +132,8 @@ export function toImportLine(row: Row): StatementImportLine | null {
     categoryId: null,
     newCategoryName: null,
     matchId: null,
+    proposedCategoryId: line.categoryId,
+    confidence: line.confidence,
   }
   if (row.question && row.answer) {
     return row.question.kind === 'PAID'

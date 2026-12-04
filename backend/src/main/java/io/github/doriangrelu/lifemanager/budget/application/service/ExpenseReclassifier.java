@@ -26,11 +26,15 @@ public class ExpenseReclassifier {
         this.clock = clock;
     }
 
-    /** Renvoie le nombre de dépenses reclassées (une dépense d'un autre foyer ou supprimée est ignorée). */
+    /**
+     * Renvoie le nombre de dépenses reclassées (une dépense d'un autre foyer, supprimée ou déjà dans la catégorie
+     * est ignorée).
+     */
     public int reclassify(HouseholdId household, List<UUID> expenseIds, CategoryId target) {
         int done = 0;
         for (var id : expenseIds) {
-            var found = expenses.findById(new ExpenseId(id)).filter(expense -> expense.belongsTo(household));
+            var found = expenses.findById(new ExpenseId(id))
+                    .filter(expense -> expense.belongsTo(household) && !expense.details().categoryId().equals(target));
             if (found.isPresent()) {
                 var expense = found.get();
                 var d = expense.details();

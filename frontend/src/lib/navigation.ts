@@ -1,6 +1,6 @@
 // Navigation par espaces : les écrans (sections) sont regroupés par thème pour garder une barre du bas courte.
 // Seule source de vérité : un nouvel écran s'ajoute dans la liste de son espace.
-import { Bell, Car, ChartColumnBig, FolderKanban, House, ListChecks, ReceiptText, Users, Wallet } from '@lucide/svelte'
+import { Bell, Car, ChartColumnBig, FolderKanban, House, ListChecks, ReceiptText, Tags, Users, Wallet } from '@lucide/svelte'
 import type { Section } from './route'
 
 export type SpaceId = 'money' | 'shopping' | 'home' | 'household'
@@ -12,6 +12,8 @@ export interface SpaceEntry {
   icon: IconComponent
   /** Écran proposé seulement si le foyer suit ses rentrées (réglage du propriétaire). */
   incomeTrackingOnly?: boolean
+  /** Porte le badge du nombre d'opérations à classer. */
+  badge?: boolean
 }
 
 export interface Space {
@@ -30,6 +32,7 @@ export const SPACES: Space[] = [
       { section: 'budget', label: 'Budget', icon: Wallet },
       { section: 'charges', label: 'Récurrents', icon: ReceiptText },
       { section: 'report', label: 'Bilan', icon: ChartColumnBig, incomeTrackingOnly: true },
+      { section: 'classification', label: 'Classement', icon: Tags, badge: true },
     ],
   },
   {

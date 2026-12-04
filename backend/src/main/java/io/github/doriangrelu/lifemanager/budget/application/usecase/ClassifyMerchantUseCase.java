@@ -2,10 +2,9 @@ package io.github.doriangrelu.lifemanager.budget.application.usecase;
 
 import io.github.doriangrelu.lifemanager.budget.application.port.in.ClassifyMerchant;
 import io.github.doriangrelu.lifemanager.budget.application.port.in.command.ClassifyMerchantCommand;
-import io.github.doriangrelu.lifemanager.budget.application.port.out.BankImports;
 import io.github.doriangrelu.lifemanager.budget.application.port.out.CategoryRepository;
 import io.github.doriangrelu.lifemanager.budget.application.service.BudgetAccess;
-import io.github.doriangrelu.lifemanager.budget.application.service.ExpenseReclassifier;
+import io.github.doriangrelu.lifemanager.budget.application.service.MerchantClassifier;
 import io.github.doriangrelu.lifemanager.budget.application.service.UnclassifiedExpenses;
 import io.github.doriangrelu.lifemanager.budget.domain.aggregate.Category;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryId;
@@ -18,8 +17,9 @@ import jakarta.inject.Singleton;
 import java.util.UUID;
 
 /**
- * Classe les dépenses importées d'un commerçant restées en « Autre » : toutes passent dans la catégorie choisie, qui
- * devient la règle des imports suivants. Sans catégorie, le commerçant reste en « Autre » et ne revient plus.
+ * Classe les dépenses à classer d'un commerçant (en « Autre » ou à vérifier) : toutes passent dans la catégorie
+ * choisie, qui devient la règle des imports suivants. Sans catégorie, le commerçant reste en « Autre » et ne revient
+ * plus.
  */
 @Singleton
 class ClassifyMerchantUseCase implements ClassifyMerchant {
@@ -27,31 +27,28 @@ class ClassifyMerchantUseCase implements ClassifyMerchant {
     private final BudgetAccess access;
     private final UnclassifiedExpenses unclassified;
     private final CategoryRepository categories;
-    private final ExpenseReclassifier reclassifier;
-    private final BankImports imports;
+    private final MerchantClassifier classifier;
 
     ClassifyMerchantUseCase(BudgetAccess access, UnclassifiedExpenses unclassified, CategoryRepository categories,
-                            ExpenseReclassifier reclassifier, BankImports imports) {
+                            MerchantClassifier classifier) {
         this.access = access;
         this.unclassified = unclassified;
         this.categories = categories;
-        this.reclassifier = reclassifier;
-        this.imports = imports;
+        this.classifier = classifier;
     }
 
     @Override
     @Transactional(transactionManager = "budget")
     public int classify(ClassifyMerchantCommand command) {
         var household = access.householdOfMember(command.householdId(), command.requesterId());
-        var key = command.merchantKey();
-        var target = command.categoryId() == null ? other(household) : chosen(household, command.categoryId());
-        int done = 0;
-        if (command.categoryId() != null) {
-            var group = unclassified.group(household, key);
-            done = group.map(g -> reclassifier.reclassify(household, g.expenseIds(), target.id())).orElse(0);
+        var move = command.categoryId() != null;
+        var target = move ? chosen(household, command.categoryId()) : other(household);
+        var group = unclassified.group(household, command.merchantKey());
+        if (group.isEmpty()) {
+            classifier.learn(household, command.merchantKey(), target.id());
+            return 0;
         }
-        imports.learn(household, CategoryKind.EXPENSE, key, target.id().value());
-        return done;
+        return classifier.classify(household, group.get(), target.id(), move);
     }
 
     private Category other(HouseholdId household) {
