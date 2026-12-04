@@ -8,6 +8,7 @@
   import { beneficiaryOptions, payerOptions } from '../../members'
   import { centsToInput, formatCents, parseAmountToCents } from '../../money'
   import { scrollToTop } from '../../scroll'
+  import { isTouchScreen } from '../../device'
   import { today } from '../../month'
   import { rememberedKeepAdding, rememberKeepAdding } from '../../preferences'
   import AmountInput from '../../ui/atoms/AmountInput.svelte'
@@ -140,9 +141,14 @@
     revealed = false
     round += 1
     await tick()
-    // Le formulaire repart en haut, montant prêt à la saisie (le clavier ne doit pas faire défiler).
+    // Le formulaire repart en haut. Au clavier : montant prêt à la saisie. Sur écran tactile : clavier refermé,
+    // pour voir la confirmation et le haut du formulaire (un toucher sur le montant suffit pour reprendre).
     scrollToTop(amountField)
-    amountField?.focus({ preventScroll: true })
+    if (isTouchScreen()) {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    } else {
+      amountField?.focus({ preventScroll: true })
+    }
   }
 </script>
 

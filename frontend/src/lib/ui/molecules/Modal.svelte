@@ -1,6 +1,7 @@
 <script lang="ts">
   import { X } from '@lucide/svelte'
   import type { Snippet } from 'svelte'
+  import { isTouchScreen } from '../../device'
 
   // Fenêtre modale : panneau qui monte du bas sur mobile, fenêtre centrée sur grand écran.
   // Repose sur <dialog> du navigateur : le focus reste dedans, Échap ferme, et le focus revient à l'ouvreur.
@@ -25,10 +26,13 @@
   $effect(() => {
     if (open && dialog && !dialog.open) {
       dialog.showModal()
-      // Champ principal du formulaire (marqué data-autofocus) prêt à la saisie ; sinon le panneau lui-même,
-      // pour ne pas ouvrir la fenêtre avec un cadre de focus sur le bouton Fermer.
-      const target = dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector<HTMLElement>('.panel')
-      target?.focus()
+      // Au clavier et à la souris : champ principal (marqué data-autofocus) prêt à la saisie.
+      // Sur écran tactile : pas de focus dans un champ (le clavier cacherait le haut de la fenêtre) ;
+      // le panneau prend le focus, sans défilement, et la fenêtre s'ouvre toujours sur son haut.
+      const field = isTouchScreen() ? null : dialog.querySelector<HTMLElement>('[data-autofocus]')
+      const target = field ?? dialog.querySelector<HTMLElement>('.panel')
+      target?.focus({ preventScroll: true })
+      dialog.querySelector('.body')?.scrollTo({ top: 0 })
     } else if (!open && dialog?.open) {
       dialog.close()
     }
@@ -80,6 +84,12 @@
     max-width: 100%;
     max-height: 92dvh;
     border-radius: 28px 28px 0 0;
+    /* Rien ne dépasse sur les côtés : pas de défilement horizontal (iPhone). */
+    overflow: hidden;
+  }
+  /* Fenêtre ouverte : la page derrière ne défile plus (sinon l'iPhone la fait glisser sous la fenêtre). */
+  :global(html:has(dialog.modal[open])) {
+    overflow: hidden;
   }
   .modal::backdrop {
     background: var(--color-backdrop);
@@ -144,7 +154,11 @@
     box-shadow: none;
   }
   .body {
+    overflow-x: hidden;
     overflow-y: auto;
+    /* Le défilement reste dans la fenêtre, sans entraîner la page ; seulement vertical au doigt. */
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     display: grid;
     gap: 16px;
   }
