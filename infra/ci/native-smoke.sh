@@ -117,6 +117,8 @@ echo "== Import de relevé (CSV Windows-1252, idempotent)"
 DAY_FR=$(date +%d/%m/%Y)
 printf '\nALICE\nCompte de Dépôt carte n° 99999999999;\n\nDate d'"'"'opération;Libellé;Débit euros;Crédit euros;\n%s;"Paiement par carte\nX9999 DELVIL SA VENELLES 01/12 - Intermarché\n";45,67;;\n%s;"Souscription\nPLACEMENT\n";300,00;;\n' \
   "$DAY_FR" "$DAY_FR" | iconv -f UTF-8 -t WINDOWS-1252 > "$WORK/releve.csv"
+# Relevé réel de plusieurs centaines de Ko : l'envoi passe par la mémoire partagée de Netty (cas cassé en v0.17.0).
+for _ in $(seq 1 4000); do echo "Ligne sans date pour grossir le fichier (ignoree a la lecture);;;;"; done >> "$WORK/releve.csv"
 statement_preview() {
   STEP=$((STEP + 1))
   code=$(curl -s -o "$WORK/body" -w '%{http_code}' -H "Authorization: Bearer $ALICE" -F "file=@$WORK/releve.csv" \
