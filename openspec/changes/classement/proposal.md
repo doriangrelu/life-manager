@@ -43,7 +43,11 @@ Toujours **sans IA payante** : tout tourne dans le serveur actuel, rien ne sort.
 - **Regroupement par commerçant** dans l'écran « À valider » : changer la catégorie d'une ligne propose d'appliquer le choix aux autres lignes du même commerçant.
 - **Niveau de confiance** affiché, et un filtre « à vérifier » pour ne relire que les propositions incertaines.
 
-## Questions pour Dorian
+## Réponses de Dorian (04/12) : « Oui à tout, suis tes recommandations et lance-toi »
+
+Sous-onglet « Classement » ; suggestion de catégorie aussi en saisie à la main ; seuil de prudence interne (pas de curseur) ; tout en v0.19.0.
+
+## Questions pour Dorian (posées)
 
 1. **Nom du sous-onglet** : « Classement » te va ? (Autres idées : « Catégories », « À classer ».)
 2. **Saisie à la main** : quand tu tapes un libellé dans « Nouvelle dépense », le modèle peut aussi proposer la catégorie, sans jamais l'imposer. On l'ajoute ? *Recommandé : oui, c'est gratuit et ça entraîne le modèle.*
