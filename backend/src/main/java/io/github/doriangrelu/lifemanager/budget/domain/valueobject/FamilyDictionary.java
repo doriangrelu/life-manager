@@ -5,6 +5,7 @@ import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryFamil
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Données du dictionnaire intégré des familles de dépenses (connaissances de départ), modifiables ici.
@@ -37,7 +38,9 @@ final class FamilyDictionary {
                         "doctolib, cpam, ameli, mgen, harmonie mutuelle, malakoff humanis, ag2r, alan, apivia, "
                                 + "mutuelle generale, mnt, mutualite francaise, ociane, adrea, swisslife sante, "
                                 + "krys, afflelou, optical center, atol, grandoptical, generale d optique, "
-                                + "audika, amplifon, cerballiance, biogroup, synlab, eurofins biomnis, unilabs",
+                                + "audika, amplifon, cerballiance, biogroup, synlab, eurofins biomnis, unilabs, "
+                                + "pharmacie lafayette, pharmavie, giphar, leadersante, qare, livi, maiia, "
+                                + "medadom, optic, lissac, alain afflelou, ecouter voir, inovie, sos medecins",
                         "pharmacie, pharma, medecin, docteur, dr, dentiste, dentaire, orthodontiste, kine, "
                                 + "kinesitherapeute, osteopathe, osteo, laboratoire, labo, opticien, optique, "
                                 + "ophtalmo, ophtalmologue, dermatologue, pediatre, gyneco, sage femme, infirmier, "
@@ -50,7 +53,11 @@ final class FamilyDictionary {
                                 + "molotov, ocs, paramount, salto, dazn, bein, rmc sport, crunchyroll, audible, "
                                 + "kindle unlimited, google one, google storage, microsoft, dropbox, adobe, "
                                 + "nordvpn, playstation network, xbox, nintendo, twitch, patreon, le monde, "
-                                + "le figaro, mediapart, cafeyn, apple com bill",
+                                + "le figaro, mediapart, cafeyn, apple com bill, "
+                                + "apple tv, hbo max, linkedin, le parisien, l equipe, ouest france, la provence, "
+                                + "sud ouest, telerama, qobuz, tidal, storytel, kobo plus, youboox, ubisoft, "
+                                + "ea play, free telecom, bouygtel, orange sa, canalsat, france tv, proton, "
+                                + "bitdefender, norton, kaspersky, mcafee, avast, tinder, meetic",
                         "abonnement, forfait, mobile, internet, box, streaming"},
                 {"Courses", "Alimentation, Supermarché, Supermarche, Épicerie",
                         "intermarche, carrefour, carrefour market, carrefour city, carrefour contact, lidl, leclerc, "
@@ -60,7 +67,11 @@ final class FamilyDictionary {
                                 + "proxi, coccinelle, g20, diagonal, colruyt, simply market, bio c bon, "
                                 + "marcel et fils, thiriet, metro, promocash, la grande epicerie, chronodrive, "
                                 + "houra, la belle vie, epicery, cdiscount drive, leclerc drive, auchan drive, "
-                                + "lidl plus, action, noz, gifi, la foir fouille, centrakor, stokomani, maxi bazar",
+                                + "lidl plus, action, noz, gifi, la foir fouille, centrakor, stokomani, maxi bazar, "
+                                + "marie blachere, boulangerie ange, feuillette, boulangerie louise, "
+                                + "supermarche match, my auchan, carrefour express, norma, leclerc express, "
+                                + "costco, intermarche super, intermarche contact, netto marche, o marche frais, "
+                                + "les halles d auchan, cocci market, super casino",
                         "boulangerie, boulanger patissier, patisserie, boucherie, charcuterie, fromagerie, "
                                 + "primeur, poissonnerie, epicerie, superette, marche, supermarche, hypermarche, "
                                 + "traiteur, cave, caviste"},
@@ -77,7 +88,9 @@ final class FamilyDictionary {
                                 + "ulys, bip go, fulli, uber, bolt, heetch, g7,blablacar, blablacar bus, "
                                 + "flixbus, lime, dott, tier, velib, indigo, saemes, effia, onepark, zenpark, "
                                 + "parclick, yespark, paybyphone, flowbird, easypark, getaround, leasys, "
-                                + "free2move, zity, ada, europcar, hertz, avis, sixt, rent a car",
+                                + "free2move, zity, ada, europcar, hertz, avis, sixt, rent a car, "
+                                + "eurostar, thalys, trenitalia, renfe, sncf voyageurs, free now, cityscoot, "
+                                + "cooltra, marcel cab, lecab, ucar, pass navigo",
                         "peage, autoroute, parking, stationnement, taxi, vtc, bus, tram, metro ticket, train"},
                 {"Auto", "Entretien auto, Voiture, Véhicule, Vehicule, Transport",
                         "norauto, feu vert, midas, speedy, point s, euromaster, vulco, first stop, carglass, "
@@ -88,7 +101,9 @@ final class FamilyDictionary {
                                 + "lavage auto, station de lavage"},
                 {"Impôts", "Impots, Impôts et taxes, Taxes, Administration",
                         "dgfip, impots gouv, tresor public, finances publiques, drfip, prelevement a la source, "
-                                + "taxe fonciere, taxe habitation, urssaf, ants titres, amendes gouv",
+                                + "taxe fonciere, taxe habitation, urssaf, ants titres, amendes gouv, "
+                                + "antai, direction generale des finances publiques, service des impots, "
+                                + "impot sur le revenu, prelevement impot",
                         "impot, impots, taxe, amende, amendes, timbre fiscal, redevance"},
                 {"Banque", "Frais bancaires, Banque et frais, Frais",
                         "frais bancaires, interets debiteurs, cotisation carte, cotis carte, offre groupee, "
@@ -100,14 +115,23 @@ final class FamilyDictionary {
                                 + "courtepaille, flunch, la boucherie, del arte, pitaya, big fernand,"
                                 + "brioche doree, la mie caline, columbus cafe, starbucks, pret a manger, "
                                 + "sushi shop, planet sushi, deliveroo, uber eats, just eat, frichti, "
-                                + "too good to go, sodexo, elior, compass, api restauration",
+                                + "too good to go, sodexo, elior, compass, api restauration, "
+                                + "popeyes, taco bell, tacos avenue, chamas tacos, bagelstein, cojean, exki, "
+                                + "class croute, la croissanterie, dunkin, pokawa, big mamma, leon de bruxelles, "
+                                + "au bureau, poivre rouge, memphis coffee, tommy s diner, l atelier du burger, "
+                                + "burger and fries, french coffee shop, nachos, wok grill, sushi daily, "
+                                + "mezzo di pasta, crousty",
                         "restaurant, resto, brasserie, bistrot, bistro, pizzeria, pizza, sushi, burger, kebab, "
                                 + "creperie, snack, traiteur asiatique, cantine, food, grill"},
                 {"Bricolage", "Maison, Travaux, Jardin",
                         "leroy merlin, castorama, brico, bricomarche, bricorama, brico depot, weldom, gedimat, "
                                 + "point p, mr bricolage, bricoman, tollens, zolpan, ikea, conforama,"
                                 + "maisons du monde, alinea, la redoute interieurs, gamm vert, jardiland, "
-                                + "truffaut, botanic, villaverde, cultura maison, but international, darty maison",
+                                + "truffaut, botanic, villaverde, cultura maison, but international, darty maison, "
+                                + "brico cash, les briconautes, screwfix, bigmat, delbard, jardineries du terroir, "
+                                + "fly, cuisinella, schmidt, mobalpa, lapeyre, hema, casa, la chaise longue, "
+                                + "camif, westwing, made in design, la plateforme du batiment, cedeo, "
+                                + "brico leclerc, poltronesofa, cuir center, but cuisines, monsieur meuble",
                         "bricolage, quincaillerie, jardinerie, meubles, ameublement, decoration, pepiniere"},
                 {"Vêtements", "Vetements, Habillement, Shopping, Mode",
                         "zara, h m, kiabi, celio, jules, uniqlo, primark, vinted, zalando, la halle, bershka, "
@@ -115,12 +139,19 @@ final class FamilyDictionary {
                                 + "c a, camaieu, etam, undiz, jennyfer, pimkie, bonobo, devred, brice, armand thiery, "
                                 + "galeries lafayette, printemps, shein, asos, la redoute, tati, petit bateau, "
                                 + "sergent major, tape a l oeil, decathlon vetements, chaussea, san marina, "
-                                + "andre, minelli, besson, jd sports, snipes",
+                                + "andre, minelli, besson, jd sports, snipes, "
+                                + "kaporal, le temps des cerises, superdry, levi s, nike, adidas, puma, "
+                                + "new balance, timberland, the kooples, sandro, maje, claudie pierlot, ba sh, "
+                                + "sezane, rouje, des petits hauts, cache cache, gap, intimissimi, calzedonia, "
+                                + "tezenis, damart, blancheporte, bonprix",
                         "chaussures, vetements, pret a porter, lingerie, mode"},
                 {"Sport", "Sports, Loisirs",
                         "decathlon, intersport, go sport, sport 2000, basic fit, fitness park, keepcool, neoness, "
                                 + "l orange bleue, on air fitness, magic form, cmg sports club, ucpa, "
-                                + "club med gym, wellness sport club, snowleader, au vieux campeur, ekosport",
+                                + "club med gym, wellness sport club, snowleader, au vieux campeur, ekosport, "
+                                + "l appart fitness, vita liberte, freeness, gigafit, climb up, arkose, block out, "
+                                + "urban soccer, le five, skimium, ski republic, alltricks, probikeshop, cyclable, "
+                                + "culture velo, mondovelo",
                         "sport, sports, fitness, piscine, salle de sport, club, licence, escalade, golf, tennis"},
                 {"Enfants", "Enfant, Famille, Éducation, Education",
                         "pajemploi, king jouet, la grande recre, picwictoys, joueclub, toys r us, vertbaudet, "
@@ -129,7 +160,8 @@ final class FamilyDictionary {
                         "creche, nounou, assistante maternelle, garderie, cantine scolaire, ecole, college, "
                                 + "lycee, jouet, jouets, puericulture, centre de loisirs"},
                 {"Animaux", "Animal, Animaux de compagnie",
-                        "maxi zoo, zooplus, zoomalia, animalis, tom co, wanimo, croquetteland, medor et cie",
+                        "maxi zoo, zooplus, zoomalia, animalis, tom co, wanimo, croquetteland, medor et cie, "
+                                + "bitiba, polytrade, vetocanis, santevet, assur o poil, kozoo",
                         "animalerie, veterinaire, clinique veterinaire, croquettes, toilettage"},
                 {"Voyages", "Vacances, Voyage, Loisirs",
                         "airbnb, booking, booking com, hotels com, expedia, lastminute, opodo, edreams, "
@@ -137,12 +169,20 @@ final class FamilyDictionary {
                                 + "corsair, air caraibes, brittany ferries, corsica ferries, club med, "
                                 + "pierre et vacances, center parcs, belambra, vvf, odalys, huttopia, "
                                 + "campings com, accor, ibis, novotel, mercure, b b hotels, campanile, kyriad, "
-                                + "premiere classe, best western",
+                                + "premiere classe, best western, "
+                                + "hotel f, holiday inn, marriott, hilton, radisson, logis hotels, the originals, "
+                                + "adagio, citadines, appart city, klm, british airways, emirates, tui, fram, "
+                                + "look voyages, promovacances, voyage prive, go voyages, kayak, skyscanner, "
+                                + "abritel, gites de france, clevacances, homeexchange, yelloh village, sandaya, "
+                                + "capfun, siblu, tohapi, flower campings, campeole",
                         "hotel, camping, gite, vacances, aeroport, location saisonniere"},
                 {"Informatique", "High tech, High-tech, Électronique, Electronique, Multimédia",
                         "ldlc, boulanger, fnac, darty, materiel net, apple, apple store, steam, rue du commerce, "
                                 + "grosbill, topachat, ovh, ionos, o2switch, backmarket, back market, samsung, "
-                                + "xiaomi, logitech, epic games, gog com, cultura, micromania",
+                                + "xiaomi, logitech, epic games, gog com, cultura, micromania, "
+                                + "cybertek, alternate, infomax, rueducommerce, son video, electro depot, ubaldi, "
+                                + "krefel, pc componentes, google play, google store, app store, "
+                                + "playstation store, nintendo eshop, microsoft store",
                         "informatique, ordinateur, high tech, electronique, logiciel"},
                 {"Achats en ligne", "E-commerce, Achats, Shopping",
                         "amazon, amazon marketplace, amzn, cdiscount, aliexpress, temu, wish, ebay, "
@@ -151,15 +191,21 @@ final class FamilyDictionary {
                         "commande en ligne, marketplace"},
                 {"Beauté", "Beaute, Coiffeur, Soins, Hygiène, Hygiene",
                         "sephora, nocibe, marionnaud, yves rocher, l occitane, kiko, lush, the body shop, "
-                                + "franck provost, jean louis david, saint algue, dessange, tchip, camille albane",
+                                + "franck provost, jean louis david, saint algue, dessange, tchip, camille albane, "
+                                + "body minute, esthetic center, guerlain, notino, lookfantastic, birchbox, "
+                                + "my little box, aroma zone, beauty success, passion beaute, frederic moreau, "
+                                + "coiff and co, self coiff, vog coiffure, interlude coiffure",
                         "coiffeur, coiffure, barbier, esthetique, institut de beaute, onglerie, spa, parfumerie"},
                 {"Cadeaux", "Cadeau",
-                        "nature et decouvertes, smartbox, wonderbox, interflora, aquarelle, florajet",
+                        "nature et decouvertes, smartbox, wonderbox, interflora, aquarelle, florajet, "
+                                + "bergamotte, monceau fleurs, rapid flore, lepotcommun, leetchi, histoire d or, "
+                                + "marc orian, pandora, swarovski, cleor",
                         "fleuriste cadeau, cadeau, cadeaux"},
     };
 
     static List<Family> families() {
-        return Arrays.stream(ROWS).map(row -> family(row[0], row[1], row[2], row[3])).toList();
+        return Stream.concat(Arrays.stream(ROWS), Arrays.stream(MoreFamilies.ROWS))
+                .map(row -> family(row[0], row[1], row[2], row[3])).toList();
     }
 
     private static Family family(String name, String otherNames, String brands, String generic) {

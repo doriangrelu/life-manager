@@ -90,7 +90,7 @@ public record ImportProposals(List<String> holderWords, List<ImportCandidate> ca
             var rule = incomeRules.get(line.merchantKey());
             return rule == null ? CategoryGuess.NONE : CategoryGuess.rule(rule);
         }
-        return expenses.guess(line.merchantKey(), line.label());
+        return expenses.guess(line.merchantKey(), line.label(), Math.abs(line.amountCents()));
     }
 
     private static PreviewLine build(BankLine line, String decision, String reason, CategoryGuess guess,

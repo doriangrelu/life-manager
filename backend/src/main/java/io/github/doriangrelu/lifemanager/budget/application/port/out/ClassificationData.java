@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Données du classement : exemples du modèle, dépenses à classer, marques « à vérifier », bilans d'import. */
@@ -28,6 +29,18 @@ public interface ClassificationData {
 
     /** Retire la marque « à vérifier » de ces dépenses. */
     void clearReview(HouseholdId household, Collection<UUID> expenseIds);
+
+    /** Remet la marque « à vérifier » sur ces dépenses (annulation d'un classement). */
+    void markToReview(HouseholdId household, Collection<UUID> expenseIds);
+
+    /** Dépenses dont la catégorie a été choisie ou corrigée à la main (vrai) ou plus (faux). */
+    void markCorrected(HouseholdId household, Collection<UUID> expenseIds, boolean corrected);
+
+    /** Dépense créée par cette opération du relevé, dont la catégorie a été choisie à la main. */
+    void markCorrected(HouseholdId household, String fingerprint);
+
+    /** Clé du marchand d'une dépense importée. */
+    Optional<String> merchantKeyOf(HouseholdId household, UUID expenseId);
 
     void recordFeedback(HouseholdId household, Instant at, int proposed, int accepted);
 

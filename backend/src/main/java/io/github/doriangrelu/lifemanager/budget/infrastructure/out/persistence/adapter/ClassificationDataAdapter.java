@@ -10,6 +10,7 @@ import jakarta.inject.Singleton;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Implémente les données du classement avec PostgreSQL (expense, bank_operation, import_feedback, category_rule). */
@@ -25,7 +26,9 @@ class ClassificationDataAdapter implements ClassificationData {
     @Override
     public List<CategoryModel.Example> examples(HouseholdId household) {
         return table.findExamples(household.value()).stream()
-                .map(row -> new CategoryModel.Example(row.label(), row.categoryId())).toList();
+                .map(row -> new CategoryModel.Example(row.label(), row.categoryId(), row.amountCents(),
+                        row.corrected()))
+                .toList();
     }
 
     @Override
@@ -46,6 +49,30 @@ class ClassificationDataAdapter implements ClassificationData {
         if (!expenseIds.isEmpty()) {
             table.clearReview(household.value(), expenseIds);
         }
+    }
+
+    @Override
+    public void markToReview(HouseholdId household, Collection<UUID> expenseIds) {
+        if (!expenseIds.isEmpty()) {
+            table.markExpensesToReview(household.value(), expenseIds);
+        }
+    }
+
+    @Override
+    public void markCorrected(HouseholdId household, Collection<UUID> expenseIds, boolean corrected) {
+        if (!expenseIds.isEmpty()) {
+            table.setCorrected(household.value(), expenseIds, corrected);
+        }
+    }
+
+    @Override
+    public void markCorrected(HouseholdId household, String fingerprint) {
+        table.markCorrected(household.value(), fingerprint);
+    }
+
+    @Override
+    public Optional<String> merchantKeyOf(HouseholdId household, UUID expenseId) {
+        return table.findMerchantKey(household.value(), expenseId).stream().filter(key -> !key.isBlank()).findFirst();
     }
 
     @Override

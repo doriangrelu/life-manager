@@ -3,10 +3,13 @@ package io.github.doriangrelu.lifemanager.budget.infrastructure.in.web.controlle
 import io.github.doriangrelu.lifemanager.budget.application.port.in.ApplySuggestion;
 import io.github.doriangrelu.lifemanager.budget.application.port.in.ChangeRule;
 import io.github.doriangrelu.lifemanager.budget.application.port.in.DeleteRule;
+import io.github.doriangrelu.lifemanager.budget.application.port.in.UndoClassification;
 import io.github.doriangrelu.lifemanager.budget.application.port.in.command.ApplySuggestionCommand;
 import io.github.doriangrelu.lifemanager.budget.application.port.in.command.RuleCommand;
+import io.github.doriangrelu.lifemanager.budget.application.port.in.command.UndoClassificationCommand;
 import io.github.doriangrelu.lifemanager.budget.infrastructure.in.web.dto.RuleRequest;
 import io.github.doriangrelu.lifemanager.budget.infrastructure.in.web.dto.SuggestionAppliedResponse;
+import io.github.doriangrelu.lifemanager.budget.infrastructure.in.web.dto.UndoClassificationRequest;
 import io.github.doriangrelu.lifemanager.kernel.domain.exception.InvalidValueException;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.annotation.Body;
@@ -33,11 +36,22 @@ class LearningController {
     private final ChangeRule changeRule;
     private final DeleteRule deleteRule;
     private final ApplySuggestion applySuggestion;
+    private final UndoClassification undoClassification;
 
-    LearningController(ChangeRule changeRule, DeleteRule deleteRule, ApplySuggestion applySuggestion) {
+    LearningController(ChangeRule changeRule, DeleteRule deleteRule, ApplySuggestion applySuggestion,
+                       UndoClassification undoClassification) {
         this.changeRule = changeRule;
         this.deleteRule = deleteRule;
         this.applySuggestion = applySuggestion;
+        this.undoClassification = undoClassification;
+    }
+
+    /** Défait le dernier classement de ce commerçant (bouton « Annuler » du classement à la chaîne). */
+    @Post("/merchants/{key}/undo")
+    @Status(HttpStatus.NO_CONTENT)
+    void undo(Authentication user, UUID householdId, String key, @Valid @Body UndoClassificationRequest request) {
+        undoClassification.undo(new UndoClassificationCommand(user.getName(), householdId, checked(key),
+                request.expenseIds(), request.categoryId(), request.toReview(), request.previousRule()));
     }
 
     @Put("/rules/{key}")

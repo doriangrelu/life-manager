@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, Sparkles, Trash2 } from '@lucide/svelte'
+  import { Check, Sparkles, Trash2, Zap } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import { flip } from 'svelte/animate'
   import { fade } from 'svelte/transition'
@@ -21,6 +21,7 @@
   import ConfirmDialog from '../../ui/molecules/ConfirmDialog.svelte'
   import Segmented from '../../ui/molecules/Segmented.svelte'
   import Skeleton from '../../ui/atoms/Skeleton.svelte'
+  import ClassificationRun from './ClassificationRun.svelte'
   import GroupCard from './GroupCard.svelte'
 
   // Sous-onglet « Classement » de l'espace Argent : opérations à classer en tout temps, ce que l'appli a appris
@@ -39,6 +40,7 @@
   let allRules = $state(false)
   let ruleToDelete = $state<LearnedRule | null>(null)
   let confirmOpen = $state(false)
+  let running = $state(false)
 
   const groups = $derived(data?.groups ?? [])
   const toClassify = $derived(groups.reduce((sum, g) => sum + g.count, 0))
@@ -123,6 +125,12 @@
             Tout est classé. Les prochaines opérations en « Autre » apparaîtront ici.
           {/if}
         </p>
+        {#if groups.length > 1}
+          <button class="run" disabled={busyKey !== null} onclick={() => (running = true)}>
+            <Zap size={18} strokeWidth={2.4} />
+            <span>Classer à la chaîne ({groups.length} commerçants)</span>
+          </button>
+        {/if}
         <ul class="groups">
           {#each groups as group (group.key)}
             <li animate:flip={listMove} out:fade={{ duration: ms(150) }}>
@@ -247,6 +255,19 @@
   {/if}
 </div>
 
+{#if running && data}
+  <ClassificationRun
+    {householdId}
+    groups={data.groups}
+    rules={data.rules}
+    {categories}
+    onclose={(changed) => {
+      running = false
+      if (changed) load()
+    }}
+  />
+{/if}
+
 <ConfirmDialog
   bind:open={confirmOpen}
   title="Oublier cette règle ?"
@@ -267,6 +288,16 @@
   }
   .small {
     font-size: 0.85rem;
+  }
+  .run {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: 800;
   }
   .groups,
   .imports,

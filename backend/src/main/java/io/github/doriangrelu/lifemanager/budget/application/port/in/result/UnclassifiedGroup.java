@@ -14,9 +14,10 @@ import java.util.UUID;
  * @param expenseIds dépenses du groupe
  * @param toReview   vrai si aucune n'est en « Autre » : il s'agit de confirmer la catégorie actuelle
  * @param categoryId catégorie actuelle de la plus récente
+ * @param monthly    revient chaque mois avec un montant proche (abonnement, loyer…)
  */
 public record UnclassifiedGroup(String key, String label, long totalCents, LocalDate lastDay, List<UUID> expenseIds,
-                                boolean toReview, UUID categoryId) {
+                                boolean toReview, UUID categoryId, boolean monthly) {
 
     public UnclassifiedGroup {
         expenseIds = List.copyOf(expenseIds);
@@ -24,5 +25,10 @@ public record UnclassifiedGroup(String key, String label, long totalCents, Local
 
     public int count() {
         return expenseIds.size();
+    }
+
+    /** Montant moyen d'une dépense du groupe, en centimes. */
+    public long averageCents() {
+        return expenseIds.isEmpty() ? 0 : totalCents / expenseIds.size();
     }
 }

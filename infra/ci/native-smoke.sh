@@ -103,6 +103,7 @@ eventually 10 call "$BOB" POST /households/join 200 "{\"code\":\"$CODE\"}"
 echo "== Budget"
 eventually 10 call "$ALICE" GET "/households/$HOUSEHOLD/expense-categories" 200
 CATEGORY=$(body "[0]['id']")
+CATEGORY2=$(body "[1]['id']")
 eventually 10 call "$ALICE" POST "/households/$HOUSEHOLD/expenses" 201 \
   "{\"amountCents\":1234,\"categoryId\":\"$CATEGORY\",\"newCategoryName\":null,\"spentOn\":\"$TODAY\",\"paidBy\":\"$ALICE_ID\",\"beneficiary\":null,\"label\":\"Essai\"}"
 call "$ALICE" GET "/households/$HOUSEHOLD/budget/$MONTH" 200
@@ -143,16 +144,30 @@ statement_preview
 [ "$(body "['alreadyImported']")" = "2" ] || fail "relevé réimporté : $(head -c 300 "$WORK/body")"
 call "$ALICE" GET "/households/$HOUSEHOLD/budget/$MONTH" 200
 [ "$(body "['totalCents']")" = "5801" ] || fail "total après import inattendu : $(head -c 400 "$WORK/body")"
+# Correction d'une dépense importée depuis le Budget : la règle de son commerçant suit (v0.20.0).
+read -r IMPORTED CORRECTION < <(python3 -c "
+import json
+month = json.load(open('$WORK/body'))
+e = next((x for x in month['expenses'] if 'ntermarch' in (x.get('label') or '').lower()), None)
+if e is None:
+    raise SystemExit('dépense importée introuvable : ' + str([x.get('label') for x in month['expenses']]))
+print(e['id'], json.dumps(dict(amountCents=e['amountCents'], categoryId='$CATEGORY2', spentOn=e['spentOn'],
+                               paidBy=e['paidBy'], label=e['label'])))")
+call "$ALICE" PUT "/households/$HOUSEHOLD/expenses/$IMPORTED" 200 "$CORRECTION"
 # Classement : vue (modèle local construit à la lecture), badge, proposition, commerçant, règles apprises.
 call "$ALICE" GET "/households/$HOUSEHOLD/classification" 200
 [ "$(body "['imports'][0]['proposed']")" = "1" ] || fail "bilan d'import absent : $(head -c 300 "$WORK/body")"
 [ "$(body "['rules'][0]['key']")" = "intermarche" ] || fail "règle apprise absente : $(head -c 300 "$WORK/body")"
+[ "$(body "['rules'][0]['categoryId']")" = "$CATEGORY2" ] || fail "règle non corrigée : $(head -c 300 "$WORK/body")"
 call "$ALICE" GET "/households/$HOUSEHOLD/classification/count" 200
 call "$ALICE" GET "/households/$HOUSEHOLD/classification/guess?label=Intermarch%C3%A9%20Venelles" 200
 [ "$(body "['confidence']")" = "LIKELY" ] || fail "proposition du modèle : $(head -c 300 "$WORK/body")"
 call "$ALICE" POST "/households/$HOUSEHOLD/classification/merchants/cafe%20du%20coin" 200 "{\"categoryId\":\"$CATEGORY\"}"
 [ "$(body "['reclassified']")" = "0" ] || fail "reclassement : $(head -c 300 "$WORK/body")"
 call "$ALICE" POST "/households/$HOUSEHOLD/classification/merchants/paypal" 200 '{"keep":true}'
+# Classement à la chaîne : annuler le dernier choix (ici, la règle du café disparaît).
+call "$ALICE" POST "/households/$HOUSEHOLD/classification/merchants/cafe%20du%20coin/undo" 204 \
+  "{\"expenseIds\":[],\"categoryId\":\"$CATEGORY\",\"toReview\":false}"
 call "$ALICE" PUT "/households/$HOUSEHOLD/classification/rules/intermarche" 204 "{\"categoryId\":\"$CATEGORY\"}"
 call "$ALICE" DELETE "/households/$HOUSEHOLD/classification/rules/intermarche" 204
 

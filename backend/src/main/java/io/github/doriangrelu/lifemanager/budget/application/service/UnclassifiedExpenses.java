@@ -10,6 +10,7 @@ import io.github.doriangrelu.lifemanager.budget.domain.valueobject.BankLabels;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryKind;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.CategoryName;
 import io.github.doriangrelu.lifemanager.budget.domain.valueobject.HouseholdId;
+import io.github.doriangrelu.lifemanager.budget.domain.valueobject.MonthlyPattern;
 import jakarta.inject.Singleton;
 
 import java.util.ArrayList;
@@ -86,7 +87,9 @@ public class UnclassifiedExpenses {
         var latest = expenses.getFirst();
         long total = expenses.stream().mapToLong(ToClassify::amountCents).sum();
         var toReview = expenses.stream().noneMatch(expense -> expense.categoryId().equals(otherId));
+        var monthly = MonthlyPattern.isMonthly(expenses.stream()
+                .map(expense -> Map.entry(expense.day(), expense.amountCents())).toList());
         return new UnclassifiedGroup(entry.getKey(), latest.label(), total, latest.day(),
-                expenses.stream().map(ToClassify::expenseId).toList(), toReview, latest.categoryId());
+                expenses.stream().map(ToClassify::expenseId).toList(), toReview, latest.categoryId(), monthly);
     }
 }

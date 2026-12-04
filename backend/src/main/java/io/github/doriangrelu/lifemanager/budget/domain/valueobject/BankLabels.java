@@ -10,6 +10,7 @@ public final class BankLabels {
     private static final int MAX_LABEL = 140;
     private static final int MAX_KEY = 60;
     private static final String SEPARATOR = " - ";
+    private static final int MIN_NAME = 3;
 
     private BankLabels() {
     }
@@ -22,8 +23,9 @@ public final class BankLabels {
             case CARD -> cardName(parts);
             // Avoir « CARTE X1157 PAYPAL *LIDL S 01/11 » : le nom du commerçant remboursé.
             case REFUND -> cardName(new String[] {parts[0].replaceFirst("(?i)^CARTE\\s+", "")});
-            // Prélèvement « CRÉANCIER - Nom - Référence », virement reçu « BANQUE DU PAYEUR - Motif » : la 2e partie.
-            case DIRECT_DEBIT, TRANSFER_IN -> parts.length > 1 ? parts[1] : parts[0];
+            // Prélèvement « CRÉANCIER - Nom - Référence », virement reçu « BANQUE DU PAYEUR - Motif » : la 2e partie,
+            // sauf si elle a moins de 3 lettres (« C ») : le créancier est alors plus parlant.
+            case DIRECT_DEBIT, TRANSFER_IN -> parts.length > 1 && letters(parts[1]) >= MIN_NAME ? parts[1] : parts[0];
             default -> parts[0];
         };
         var clean = name.replaceAll("\\s+", " ").strip();
@@ -46,6 +48,10 @@ public final class BankLabels {
         }
         var enriched = parts.length > 1 ? parts[parts.length - 1].strip() : "";
         return enriched.isEmpty() || "paypal".equalsIgnoreCase(enriched) ? raw : enriched;
+    }
+
+    private static long letters(String text) {
+        return text.chars().filter(Character::isLetter).count();
     }
 
     private static String truncate(String text, int max) {

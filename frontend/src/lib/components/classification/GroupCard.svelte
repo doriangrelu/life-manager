@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check } from '@lucide/svelte'
+  import { Check, Repeat } from '@lucide/svelte'
   import type { Category, ClassificationGroup } from '../../api/types'
   import { confidenceLabel, guessReason } from '../../classification'
   import { formatCents } from '../../money'
@@ -45,7 +45,11 @@
   const proposed = $derived(guessIsOther ? null : group.guess.categoryId)
   const level = $derived(group.toReview ? 'À vérifier' : confidenceLabel(group.guess.confidence))
   const reason = $derived(
-    proposed && !group.toReview ? guessReason(group.guess, categoryName(proposed)) : null,
+    proposed && !group.toReview
+      ? group.monthly && !group.guess.word
+        ? 'Revient chaque mois : un abonnement ?'
+        : guessReason(group.guess, categoryName(proposed))
+      : null,
   )
 </script>
 
@@ -55,6 +59,7 @@
       <strong>{name}</strong>
       <span class="muted small">
         {group.count} opération{group.count > 1 ? 's' : ''} · dernière le {formatDay(group.lastDay)}
+        {#if group.monthly}· <span class="monthly"><Repeat size={12} strokeWidth={2.6} /> chaque mois</span>{/if}
       </span>
     </div>
     <span class="amount">−{formatCents(group.totalCents)}</span>
@@ -141,6 +146,13 @@
   }
   .small {
     font-size: 0.85rem;
+  }
+  .monthly {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--color-primary-text);
+    font-weight: 700;
   }
   .amount {
     font-weight: 800;

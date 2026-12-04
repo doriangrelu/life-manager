@@ -40,7 +40,10 @@ class StartingKnowledgeCoverageTest {
             "KING JOUET", "VERTBAUDET", "MAXI ZOO", "ZOOPLUS", "CLINIQUE VETERINAIRE", "AIRBNB", "BOOKING COM",
             "EASYJET", "IBIS", "FNAC", "DARTY", "BOULANGER", "LDLC", "AMAZON MARKETPLACE", "CDISCOUNT",
             "VINTED", "LEBONCOIN", "COIFFEUR TCHIP", "SEPHORA", "INTERFLORA", "PAYPAL", "CHEZ MARCEL",
-            "ASSOCIATION SPORTIVE", "SARL DUPUIS", "VIR MAMAN");
+            "ASSOCIATION SPORTIVE", "SARL DUPUIS", "VIR MAMAN",
+            // v0.20.0 : familles ajoutées
+            "FONCIA LYON", "RESTOS DU COEUR", "PATHE BELLECOUR", "MARIE BLACHERE", "KILOUTOU", "LA POSTE",
+            "FDJ", "RELAY GARE", "UGC CINE CITE", "POPEYES", "LOYER SCI", "CROUS");
 
     // Catégories par défaut d'un foyer neuf.
     private final Map<String, UUID> defaults = Map.of("courses", UUID.randomUUID(), "logement", UUID.randomUUID(),

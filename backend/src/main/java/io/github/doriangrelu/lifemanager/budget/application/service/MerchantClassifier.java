@@ -32,6 +32,8 @@ public class MerchantClassifier {
     public int classify(HouseholdId household, UnclassifiedGroup group, CategoryId target, boolean move) {
         int moved = move ? reclassifier.reclassify(household, group.expenseIds(), target) : 0;
         data.clearReview(household, group.expenseIds());
+        // Choix fait à la main : ces dépenses compteront double dans l'apprentissage.
+        data.markCorrected(household, group.expenseIds(), true);
         learn(household, group.key(), target);
         return moved;
     }

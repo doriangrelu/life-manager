@@ -70,7 +70,7 @@ class StatementImportIntegrationTest extends IntegrationTestSupport {
         assertThat(find(lines, "WEB M.OU MME TESTEUR JEAN", "label")).containsEntry("reason", "INTERNAL_TRANSFER");
 
         // Le membre classe le cinéma en Loisirs et importe tout ce qui est proposé.
-        var body = importBody(home, lines, Map.of("CINEMA DU PARC", loisirs));
+        var body = importBody(home, lines, Map.of("GRAND REX PARIS", loisirs));
         assertThat(api.importLines(home, body).get("created")).isEqualTo(4);
         assertThat(month(home).get("totalCents")).isEqualTo(2999 + 1787 + 200 + 200 + 950);
 
@@ -81,7 +81,7 @@ class StatementImportIntegrationTest extends IntegrationTestSupport {
         assertThat(api.importLines(home, body).get("created")).isEqualTo(0);
 
         // Nouveau relevé : la catégorie apprise est proposée, avec une confiance « sûre ».
-        var next = lines(api.preview(home, csvWith("CINEMA DU PARC", "12,00", TODAY)));
+        var next = lines(api.preview(home, csvWith("GRAND REX PARIS", "12,00", TODAY)));
         assertThat(next.getFirst()).containsEntry("categoryId", loisirs.toString()).containsEntry("confidence", "SURE");
     }
 
@@ -107,7 +107,7 @@ class StatementImportIntegrationTest extends IntegrationTestSupport {
                 + row(TODAY, "Paiement par carte", "X9999 CAFE DU COIN 01/12", "2,00", "")
                 + row(TODAY, "Paiement par carte", "X9999 CAFE DU COIN 01/12", "2,00", "")
                 + row(TODAY, "Virement émis", "WEB M.OU MME TESTEUR JEAN", "500,00", "")
-                + row(TODAY, "Paiement par carte", "X9999 CINEMA DU PARC 02/12", "9,50", "");
+                + row(TODAY, "Paiement par carte", "X9999 GRAND REX PARIS 02/12", "9,50", "");
     }
 
     private Map<String, Object> month(StatementApi.Home home) {

@@ -117,6 +117,19 @@ export function classifyMerchantInto(
   return apiRequest('POST', `${classification(householdId)}/merchants/${encodeURIComponent(key)}`, { newCategoryName })
 }
 
+/** État d'avant un classement, pour l'annuler : catégorie et marque « à vérifier » des dépenses, règle d'avant. */
+export interface UndoState {
+  expenseIds: string[]
+  categoryId: string
+  toReview: boolean
+  previousRule: string | null
+}
+
+/** Défait le dernier classement d'un commerçant (classement à la chaîne). */
+export function undoClassification(householdId: string, key: string, state: UndoState): Promise<void> {
+  return apiRequest('POST', `${classification(householdId)}/merchants/${encodeURIComponent(key)}/undo`, state)
+}
+
 /** Change la catégorie d'une règle apprise (imports suivants). */
 export function changeRule(householdId: string, key: string, categoryId: string): Promise<void> {
   return apiRequest('PUT', `${classification(householdId)}/rules/${encodeURIComponent(key)}`, { categoryId })

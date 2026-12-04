@@ -334,6 +334,12 @@ export interface ClassificationGroup {
   guess: CategoryGuess
   /** Nom de catégorie à créer suggéré (famille reconnue, ex. « Assurances » pour GMF), ou null. */
   family: string | null
+  /** Jusqu'à 4 autres catégories probables (classement à la chaîne). */
+  alternatives: string[]
+  /** Revient chaque mois avec un montant proche (abonnement, loyer…). */
+  monthly: boolean
+  /** Dépenses du groupe (pour annuler un classement). */
+  expenseIds: string[]
 }
 
 export interface LearnedRule {

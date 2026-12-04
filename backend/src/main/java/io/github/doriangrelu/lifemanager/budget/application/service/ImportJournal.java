@@ -48,6 +48,10 @@ public class ImportJournal {
         }
         var kind = line.amountCents() > 0 ? CategoryKind.INCOME : CategoryKind.EXPENSE;
         imports.learn(household, kind, line.merchantKey(), line.categoryId());
+        // Catégorie choisie à la main (pas de proposition, ou proposition changée) : l'exemple comptera double.
+        if (kind == CategoryKind.EXPENSE && !line.keptProposal()) {
+            data.markCorrected(household, line.fingerprint());
+        }
     }
 
     /** Bilan des propositions faites pour les opérations réellement importées. */

@@ -23,8 +23,9 @@ public interface ClassificationJdbcRepository extends GenericRepository<Category
 
     /** Au plus 5 000 exemples : assez pour apprendre, et le modèle reste instantané. */
     @Query("""
-            SELECT e.label, e.category_id
+            SELECT e.label, e.category_id, e.amount_cents, COALESCE(b.corrected, FALSE) AS corrected
             FROM expense e JOIN category c ON c.id = e.category_id
+              LEFT JOIN bank_operation b ON b.expense_id = e.id AND b.household_id = e.household_id
             WHERE e.household_id = :householdId AND e.label IS NOT NULL AND NOT c.archived
               AND c.kind = 'EXPENSE' AND lower(c.name) <> 'autre'
             ORDER BY e.spent_on DESC
@@ -47,6 +48,24 @@ public interface ClassificationJdbcRepository extends GenericRepository<Category
             UPDATE bank_operation SET to_review = FALSE
             WHERE household_id = :householdId AND expense_id IN (:expenseIds)""")
     void clearReview(UUID householdId, Collection<UUID> expenseIds);
+
+    @Query("""
+            UPDATE bank_operation SET to_review = TRUE
+            WHERE household_id = :householdId AND expense_id IN (:expenseIds)""")
+    void markExpensesToReview(UUID householdId, Collection<UUID> expenseIds);
+
+    @Query("""
+            UPDATE bank_operation SET corrected = :corrected
+            WHERE household_id = :householdId AND expense_id IN (:expenseIds)""")
+    void setCorrected(UUID householdId, Collection<UUID> expenseIds, boolean corrected);
+
+    @Query("UPDATE bank_operation SET corrected = TRUE WHERE household_id = :householdId AND fingerprint = :fingerprint")
+    void markCorrected(UUID householdId, String fingerprint);
+
+    @Query("""
+            SELECT merchant_key FROM bank_operation
+            WHERE household_id = :householdId AND expense_id = :expenseId AND merchant_key IS NOT NULL""")
+    List<String> findMerchantKey(UUID householdId, UUID expenseId);
 
     @Query("""
             INSERT INTO import_feedback (id, household_id, imported_at, proposed, accepted)
