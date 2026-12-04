@@ -16,4 +16,4 @@
 ## 3. Livraison
 
 - [x] 3.1 Suite complète, commit, push
-- [ ] 3.2 Livraison v0.20.0 et vérification en production
+- [x] 3.2 Livraison v0.20.0 et vérification en production
