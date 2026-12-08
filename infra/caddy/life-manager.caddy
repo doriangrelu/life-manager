@@ -3,6 +3,9 @@
 # Caddy obtient et renouvelle le certificat HTTPS ; une requête en http:// est redirigée en https://.
 
 maison.dorian-grelu.fr {
+	# Commun au socle (~/infra/commun) : journal d'accès et rejet des robots.
+	# Sans effet là où ce dossier n'existe pas (développement local).
+	import /etc/caddy/commun/*.caddy
 	encode gzip zstd
 
 	header {
